@@ -42,7 +42,7 @@ export default function WelcomeScreen() {
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={['#1E3A5F', '#0F172A']}
+        colors={['#EFF6FF', '#DBEAFE', '#BFDBFE']}
         style={styles.gradient}
       />
       
@@ -119,7 +119,7 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#EFF6FF',
   },
   gradient: {
     position: 'absolute',
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     width: 300,
     height: 300,
     borderRadius: 150,
-    backgroundColor: 'rgba(59, 130, 246, 0.08)',
+    backgroundColor: 'rgba(147, 197, 253, 0.4)',
     top: -100,
     right: -100,
   },
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: 'rgba(59, 130, 246, 0.05)',
+    backgroundColor: 'rgba(191, 219, 254, 0.6)',
     bottom: 100,
     left: -80,
   },
@@ -155,22 +155,22 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: 'rgba(59, 130, 246, 0.2)',
+    backgroundColor: '#3B82F6',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
     borderWidth: 2,
-    borderColor: 'rgba(59, 130, 246, 0.3)',
+    borderColor: '#2563EB',
   },
   logoText: {
     fontSize: 36,
     fontWeight: '700' as const,
-    color: '#fff',
+    color: '#1E3A8A',
     letterSpacing: -1,
   },
   tagline: {
     fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.6)',
+    color: '#64748B',
     marginTop: 8,
   },
   featuresContainer: {
@@ -180,17 +180,22 @@ const styles = StyleSheet.create({
   featureCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: '#E0E7FF',
+    shadowColor: '#3B82F6',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
   },
   featureIconContainer: {
     width: 48,
     height: 48,
     borderRadius: 12,
-    backgroundColor: 'rgba(59, 130, 246, 0.15)',
+    backgroundColor: '#DBEAFE',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
@@ -201,12 +206,12 @@ const styles = StyleSheet.create({
   featureTitle: {
     fontSize: 16,
     fontWeight: '600' as const,
-    color: '#fff',
+    color: '#1E293B',
     marginBottom: 2,
   },
   featureDesc: {
     fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.5)',
+    color: '#64748B',
   },
   bottomContainer: {
     position: 'absolute',
@@ -233,7 +238,7 @@ const styles = StyleSheet.create({
   },
   termsText: {
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.4)',
+    color: '#94A3B8',
     textAlign: 'center',
     marginTop: 16,
   },
