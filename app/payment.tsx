@@ -1,0 +1,621 @@
+import {
+  StyleSheet,
+  Text,
+  View,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { CreditCard, CheckCircle2, ArrowLeft, Wallet, Smartphone } from 'lucide-react-native';
+import { useState } from 'react';
+import { useParking } from '@/contexts/ParkingContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { parkingSpots } from '@/mocks/parkingSpots';
+import { Booking, VehicleType } from '@/types/parking';
+
+type PaymentMethodType = 'upi' | 'card' | 'wallet';
+
+const paymentMethods = [
+  { id: 'upi' as PaymentMethodType, label: 'UPI', description: 'Pay via UPI' },
+  { id: 'card' as PaymentMethodType, label: 'Credit/Debit Card', description: 'Visa, Mastercard, Rupay' },
+  { id: 'wallet' as PaymentMethodType, label: 'Digital Wallet', description: 'Paytm, PhonePe, Google Pay' },
+];
+
+export default function PaymentScreen() {
+  const router = useRouter();
+  const { spotId, vehicleType, hours, totalAmount } = useLocalSearchParams();
+  const { createBooking, bookings } = useParking();
+  const { getDefaultVehicle } = useAuth();
+  
+  const defaultVehicle = getDefaultVehicle();
+  
+  const [selectedPayment, setSelectedPayment] = useState<PaymentMethodType>('upi');
+  const [vehicleNumber, setVehicleNumber] = useState(defaultVehicle?.vehicleNumber || '');
+  const [processing, setProcessing] = useState(false);
+  
+  const [upiId, setUpiId] = useState('');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvv, setCardCvv] = useState('');
+  const [cardName, setCardName] = useState('');
+  const [walletPhone, setWalletPhone] = useState('');
+
+  const spot = parkingSpots.find((s) => s.id === spotId);
+  const hoursNum = parseInt(hours as string) || 0;
+  const amount = parseInt(totalAmount as string) || 0;
+
+  if (!spot) {
+    return (
+      <View style={styles.container}>
+        <Text style={styles.errorText}>Invalid parking spot</Text>
+      </View>
+    );
+  }
+
+  const validatePaymentDetails = (): string | null => {
+    if (!vehicleNumber.trim()) {
+      return 'Please enter your vehicle number';
+    }
+
+    if (selectedPayment === 'upi') {
+      if (!upiId.trim()) {
+        return 'Please enter your UPI ID';
+      }
+      if (!upiId.includes('@')) {
+        return 'Please enter a valid UPI ID (e.g., user@paytm)';
+      }
+    } else if (selectedPayment === 'card') {
+      if (!cardNumber.trim() || cardNumber.replace(/\s/g, '').length < 16) {
+        return 'Please enter a valid card number';
+      }
+      if (!cardExpiry.trim() || !/^\d{2}\/\d{2}$/.test(cardExpiry)) {
+        return 'Please enter valid expiry (MM/YY)';
+      }
+      if (!cardCvv.trim() || cardCvv.length < 3) {
+        return 'Please enter valid CVV';
+      }
+      if (!cardName.trim()) {
+        return 'Please enter cardholder name';
+      }
+    } else if (selectedPayment === 'wallet') {
+      if (!walletPhone.trim() || walletPhone.length !== 10) {
+        return 'Please enter a valid 10-digit mobile number';
+      }
+    }
+
+    return null;
+  };
+
+  const handlePayment = async () => {
+    const error = validatePaymentDetails();
+    if (error) {
+      Alert.alert('Validation Error', error);
+      return;
+    }
+
+    setProcessing(true);
+    
+    setTimeout(async () => {
+      const transactionId = `TXN${Date.now()}`;
+      const paymentDetails = {
+        method: selectedPayment,
+        transactionId,
+        timestamp: new Date(),
+        ...(selectedPayment === 'upi' && { upiId }),
+        ...(selectedPayment === 'card' && { cardLast4: cardNumber.slice(-4) }),
+      };
+
+      const booking: Booking = {
+        id: Date.now().toString(),
+        parkingSpotId: spot.id,
+        parkingSpotName: spot.name,
+        parkingSpotAddress: spot.address,
+        vehicleType: vehicleType as VehicleType,
+        vehicleNumber: vehicleNumber.trim().toUpperCase(),
+        startTime: new Date(),
+        endTime: new Date(Date.now() + hoursNum * 60 * 60 * 1000),
+        hours: hoursNum,
+        totalAmount: amount,
+        status: 'active',
+        paymentStatus: 'paid',
+        paymentDetails,
+      };
+
+      try {
+        await createBooking(booking);
+        console.log('Booking created successfully:', booking.id);
+        
+        setTimeout(() => {
+          setProcessing(false);
+          
+          Alert.alert(
+            'Payment Successful',
+            `Transaction ID: ${transactionId}\nAmount: ₹${amount}`,
+            [
+              {
+                text: 'OK',
+                onPress: () => {
+                  router.replace({
+                    pathname: '/booking-confirmation',
+                    params: {
+                      bookingId: booking.id,
+                      parkingSpotName: booking.parkingSpotName,
+                      parkingSpotAddress: booking.parkingSpotAddress,
+                      vehicleType: booking.vehicleType,
+                      vehicleNumber: booking.vehicleNumber,
+                      startTime: booking.startTime.toISOString(),
+                      endTime: booking.endTime.toISOString(),
+                      totalAmount: booking.totalAmount.toString(),
+                    },
+                  });
+                },
+              },
+            ]
+          );
+        }, 500);
+      } catch (error) {
+        console.error('Failed to create booking:', error);
+        setProcessing(false);
+        Alert.alert(
+          'Booking Failed',
+          'Payment was successful but booking could not be saved. Please contact support.',
+          [{ text: 'OK' }]
+        );
+      }
+    }, 2000);
+  };
+
+  const formatCardNumber = (text: string) => {
+    const cleaned = text.replace(/\s/g, '');
+    const formatted = cleaned.match(/.{1,4}/g)?.join(' ') || cleaned;
+    return formatted.slice(0, 19);
+  };
+
+  const formatExpiry = (text: string) => {
+    const cleaned = text.replace(/\D/g, '');
+    if (cleaned.length >= 2) {
+      return `${cleaned.slice(0, 2)}/${cleaned.slice(2, 4)}`;
+    }
+    return cleaned;
+  };
+
+  return (
+    <View style={styles.container}>
+      <Stack.Screen options={{ headerShown: false }} />
+
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => router.back()}
+        >
+          <ArrowLeft size={24} color="#111827" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Payment</Text>
+        <View style={styles.headerSpacer} />
+      </View>
+
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.bookingSummary}>
+          <Text style={styles.summaryTitle}>Booking Summary</Text>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Parking Spot</Text>
+            <Text style={styles.summaryValue}>{spot.name}</Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Vehicle Type</Text>
+            <Text style={styles.summaryValue}>{vehicleType}</Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Duration</Text>
+            <Text style={styles.summaryValue}>{hoursNum} hours</Text>
+          </View>
+          <View style={styles.summaryDivider} />
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryTotal}>Total Amount</Text>
+            <Text style={styles.summaryTotalValue}>₹{amount}</Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Vehicle Number</Text>
+          <TextInput
+            style={styles.input}
+            value={vehicleNumber}
+            onChangeText={setVehicleNumber}
+            placeholder="e.g., DL 01 AB 1234"
+            placeholderTextColor="#9CA3AF"
+            autoCapitalize="characters"
+          />
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Payment Method</Text>
+          <View style={styles.paymentMethods}>
+            {paymentMethods.map((method) => {
+              const Icon = method.id === 'upi' ? Smartphone : method.id === 'card' ? CreditCard : Wallet;
+              return (
+                <TouchableOpacity
+                  key={method.id}
+                  style={[
+                    styles.paymentMethod,
+                    selectedPayment === method.id && styles.paymentMethodActive,
+                  ]}
+                  onPress={() => setSelectedPayment(method.id)}
+                >
+                  <View style={styles.paymentMethodLeft}>
+                    <View style={[
+                      styles.paymentMethodIcon,
+                      selectedPayment === method.id && styles.paymentMethodIconActive
+                    ]}>
+                      <Icon size={24} color={selectedPayment === method.id ? '#2563EB' : '#6B7280'} />
+                    </View>
+                    <View style={styles.paymentMethodInfo}>
+                      <Text
+                        style={[
+                          styles.paymentMethodLabel,
+                          selectedPayment === method.id &&
+                            styles.paymentMethodLabelActive,
+                        ]}
+                      >
+                        {method.label}
+                      </Text>
+                      <Text style={styles.paymentMethodDescription}>
+                        {method.description}
+                      </Text>
+                    </View>
+                  </View>
+                  {selectedPayment === method.id && (
+                    <CheckCircle2 size={20} color="#2563EB" />
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        {selectedPayment === 'upi' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>UPI Details</Text>
+            <TextInput
+              style={styles.input}
+              value={upiId}
+              onChangeText={setUpiId}
+              placeholder="Enter UPI ID (e.g., user@paytm)"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+            <Text style={styles.inputHint}>
+              Enter your UPI ID linked to your bank account
+            </Text>
+          </View>
+        )}
+
+        {selectedPayment === 'card' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Card Details</Text>
+            <View style={styles.cardInputs}>
+              <TextInput
+                style={styles.input}
+                value={cardNumber}
+                onChangeText={(text) => setCardNumber(formatCardNumber(text))}
+                placeholder="1234 5678 9012 3456"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="numeric"
+                maxLength={19}
+              />
+              <TextInput
+                style={styles.input}
+                value={cardName}
+                onChangeText={setCardName}
+                placeholder="Cardholder Name"
+                placeholderTextColor="#9CA3AF"
+                autoCapitalize="words"
+              />
+              <View style={styles.cardRow}>
+                <TextInput
+                  style={[styles.input, styles.cardInputSmall]}
+                  value={cardExpiry}
+                  onChangeText={(text) => setCardExpiry(formatExpiry(text))}
+                  placeholder="MM/YY"
+                  placeholderTextColor="#9CA3AF"
+                  keyboardType="numeric"
+                  maxLength={5}
+                />
+                <TextInput
+                  style={[styles.input, styles.cardInputSmall]}
+                  value={cardCvv}
+                  onChangeText={setCardCvv}
+                  placeholder="CVV"
+                  placeholderTextColor="#9CA3AF"
+                  keyboardType="numeric"
+                  maxLength={3}
+                  secureTextEntry
+                />
+              </View>
+            </View>
+          </View>
+        )}
+
+        {selectedPayment === 'wallet' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Wallet Details</Text>
+            <TextInput
+              style={styles.input}
+              value={walletPhone}
+              onChangeText={(text) => setWalletPhone(text.replace(/[^0-9]/g, ''))}
+              placeholder="Enter mobile number"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="phone-pad"
+              maxLength={10}
+            />
+            <Text style={styles.inputHint}>
+              Enter mobile number linked to your wallet
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.securityNote}>
+          <CreditCard size={20} color="#059669" />
+          <Text style={styles.securityNoteText}>
+            Your payment information is secure and encrypted
+          </Text>
+        </View>
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <View style={styles.footerInfo}>
+          <Text style={styles.footerLabel}>Total Amount</Text>
+          <Text style={styles.footerPrice}>₹{amount}</Text>
+        </View>
+        <TouchableOpacity
+          style={[styles.payButton, processing && styles.payButtonDisabled]}
+          onPress={handlePayment}
+          disabled={processing}
+        >
+          {processing ? (
+            <View style={styles.processingContainer}>
+              <ActivityIndicator size="small" color="#fff" />
+              <Text style={styles.payButtonText}>Processing Payment...</Text>
+            </View>
+          ) : (
+            <Text style={styles.payButtonText}>Pay ₹{amount}</Text>
+          )}
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F9FAFB',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 60,
+    paddingBottom: 16,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '600' as const,
+    color: '#111827',
+  },
+  headerSpacer: {
+    width: 40,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 20,
+    gap: 24,
+  },
+  bookingSummary: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    gap: 12,
+  },
+  summaryTitle: {
+    fontSize: 18,
+    fontWeight: '600' as const,
+    color: '#111827',
+    marginBottom: 8,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  summaryLabel: {
+    fontSize: 15,
+    color: '#6B7280',
+  },
+  summaryValue: {
+    fontSize: 15,
+    fontWeight: '600' as const,
+    color: '#111827',
+    textTransform: 'capitalize',
+  },
+  summaryDivider: {
+    height: 1,
+    backgroundColor: '#E5E7EB',
+    marginVertical: 8,
+  },
+  summaryTotal: {
+    fontSize: 16,
+    fontWeight: '700' as const,
+    color: '#111827',
+  },
+  summaryTotalValue: {
+    fontSize: 24,
+    fontWeight: '700' as const,
+    color: '#2563EB',
+  },
+  section: {
+    gap: 12,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '600' as const,
+    color: '#111827',
+  },
+  input: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 12,
+    padding: 16,
+    fontSize: 16,
+    color: '#111827',
+  },
+  paymentMethods: {
+    gap: 12,
+  },
+  paymentMethod: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#fff',
+    borderWidth: 2,
+    borderColor: '#E5E7EB',
+    borderRadius: 12,
+    padding: 16,
+  },
+  paymentMethodActive: {
+    borderColor: '#2563EB',
+    backgroundColor: '#EFF6FF',
+  },
+  paymentMethodLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  paymentMethodIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paymentMethodIconActive: {
+    backgroundColor: '#DBEAFE',
+  },
+  paymentMethodInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  paymentMethodDescription: {
+    fontSize: 13,
+    color: '#9CA3AF',
+  },
+  paymentMethodLabel: {
+    fontSize: 16,
+    fontWeight: '600' as const,
+    color: '#111827',
+  },
+  paymentMethodLabelActive: {
+    color: '#2563EB',
+  },
+  cardInputs: {
+    gap: 12,
+  },
+  cardRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  cardInputSmall: {
+    flex: 1,
+  },
+  inputHint: {
+    fontSize: 13,
+    color: '#6B7280',
+    marginTop: -4,
+  },
+  processingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  securityNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#D1FAE5',
+    padding: 16,
+    borderRadius: 12,
+  },
+  securityNoteText: {
+    flex: 1,
+    fontSize: 14,
+    color: '#059669',
+    fontWeight: '500' as const,
+  },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    backgroundColor: '#fff',
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+  },
+  footerInfo: {
+    flex: 1,
+  },
+  footerLabel: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginBottom: 4,
+  },
+  footerPrice: {
+    fontSize: 24,
+    fontWeight: '700' as const,
+    color: '#111827',
+  },
+  payButton: {
+    backgroundColor: '#2563EB',
+    paddingHorizontal: 32,
+    paddingVertical: 16,
+    borderRadius: 12,
+    minWidth: 140,
+    alignItems: 'center',
+  },
+  payButtonDisabled: {
+    backgroundColor: '#93C5FD',
+  },
+  payButtonText: {
+    fontSize: 16,
+    fontWeight: '600' as const,
+    color: '#fff',
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#DC2626',
+    textAlign: 'center',
+    marginTop: 40,
+  },
+});
