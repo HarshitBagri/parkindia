@@ -522,6 +522,9 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
 
         if (error) {
           console.error('Apple sign in error:', error);
+          if (error.message.includes('Provider') && error.message.includes('not enabled')) {
+            return { error: 'Apple Sign In is not configured. Please use phone or email sign in.' };
+          }
           return { error: error.message };
         }
 
