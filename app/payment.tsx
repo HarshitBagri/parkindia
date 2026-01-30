@@ -13,12 +13,15 @@ import { CreditCard, CheckCircle2, ArrowLeft, Wallet, Smartphone } from 'lucide-
 import { useState } from 'react';
 import { useParking } from '@/contexts/ParkingContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { parkingSpots } from '@/mocks/parkingSpots';
 import { Booking, VehicleType } from '@/types/parking';
+import { PurchasesPackage } from 'react-native-purchases';
 
-type PaymentMethodType = 'upi' | 'card' | 'wallet';
+type PaymentMethodType = 'iap' | 'upi' | 'card' | 'wallet';
 
 const paymentMethods = [
+  { id: 'iap' as PaymentMethodType, label: 'In-App Purchase', description: 'Fast & Secure' },
   { id: 'upi' as PaymentMethodType, label: 'UPI', description: 'Pay via UPI' },
   { id: 'card' as PaymentMethodType, label: 'Credit/Debit Card', description: 'Visa, Mastercard, Rupay' },
   { id: 'wallet' as PaymentMethodType, label: 'Digital Wallet', description: 'Paytm, PhonePe, Google Pay' },
@@ -27,12 +30,13 @@ const paymentMethods = [
 export default function PaymentScreen() {
   const router = useRouter();
   const { spotId, vehicleType, hours, totalAmount } = useLocalSearchParams();
-  const { createBooking, bookings } = useParking();
+  const { createBooking } = useParking();
   const { getDefaultVehicle } = useAuth();
+  const { offerings, purchase, isPremium } = useRevenueCat();
   
   const defaultVehicle = getDefaultVehicle();
   
-  const [selectedPayment, setSelectedPayment] = useState<PaymentMethodType>('upi');
+  const [selectedPayment, setSelectedPayment] = useState<PaymentMethodType>('iap');
   const [vehicleNumber, setVehicleNumber] = useState(defaultVehicle?.vehicleNumber || '');
   const [processing, setProcessing] = useState(false);
   
@@ -55,9 +59,21 @@ export default function PaymentScreen() {
     );
   }
 
+  const getIAPPackage = (): PurchasesPackage | null => {
+    if (!offerings?.current) return null;
+    
+    const hoursKey = `${hoursNum}hr_parking`;
+    const pkg = offerings.current.availablePackages.find(p => p.identifier === `$rc_${hoursKey}`);
+    return pkg || null;
+  };
+
   const validatePaymentDetails = (): string | null => {
     if (!vehicleNumber.trim()) {
       return 'Please enter your vehicle number';
+    }
+
+    if (selectedPayment === 'iap') {
+      return null;
     }
 
     if (selectedPayment === 'upi') {
@@ -93,6 +109,70 @@ export default function PaymentScreen() {
     const error = validatePaymentDetails();
     if (error) {
       Alert.alert('Validation Error', error);
+      return;
+    }
+
+    if (selectedPayment === 'iap') {
+      const pkg = getIAPPackage();
+      if (!pkg) {
+        Alert.alert('Error', 'Package not available. Please try another payment method.');
+        return;
+      }
+      
+      try {
+        await purchase(pkg);
+        
+        const booking: Booking = {
+          id: Date.now().toString(),
+          parkingSpotId: spot.id,
+          parkingSpotName: spot.name,
+          parkingSpotAddress: spot.address,
+          vehicleType: vehicleType as VehicleType,
+          vehicleNumber: vehicleNumber.trim().toUpperCase(),
+          startTime: new Date(),
+          endTime: new Date(Date.now() + hoursNum * 60 * 60 * 1000),
+          hours: hoursNum,
+          totalAmount: amount,
+          status: 'active',
+          paymentStatus: 'paid',
+          paymentDetails: {
+            method: 'iap' as any,
+            transactionId: `IAP${Date.now()}`,
+            timestamp: new Date(),
+          },
+        };
+
+        await createBooking(booking);
+        
+        Alert.alert(
+          'Payment Successful',
+          `Your parking has been booked!`,
+          [
+            {
+              text: 'OK',
+              onPress: () => {
+                router.replace({
+                  pathname: '/booking-confirmation',
+                  params: {
+                    bookingId: booking.id,
+                    parkingSpotName: booking.parkingSpotName,
+                    parkingSpotAddress: booking.parkingSpotAddress,
+                    vehicleType: booking.vehicleType,
+                    vehicleNumber: booking.vehicleNumber,
+                    startTime: booking.startTime.toISOString(),
+                    endTime: booking.endTime.toISOString(),
+                    totalAmount: booking.totalAmount.toString(),
+                  },
+                });
+              },
+            },
+          ]
+        );
+      } catch (err: any) {
+        if (err.code !== 'PURCHASE_CANCELLED') {
+          Alert.alert('Purchase Failed', err.message || 'Please try again');
+        }
+      }
       return;
     }
 
@@ -340,6 +420,19 @@ export default function PaymentScreen() {
                   secureTextEntry
                 />
               </View>
+            </View>
+          </View>
+        )}
+
+        {selectedPayment === 'iap' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Payment Details</Text>
+            <View style={styles.iapInfo}>
+              <Text style={styles.iapInfoText}>
+                {isPremium 
+                  ? '✓ You have Premium access! This booking is included in your subscription.'
+                  : 'Pay securely through the App Store / Play Store'}
+              </Text>
             </View>
           </View>
         )}
@@ -606,6 +699,18 @@ const styles = StyleSheet.create({
   },
   payButtonDisabled: {
     backgroundColor: '#93C5FD',
+  },
+  iapInfo: {
+    backgroundColor: '#EFF6FF',
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#DBEAFE',
+  },
+  iapInfoText: {
+    fontSize: 14,
+    color: '#1E40AF',
+    lineHeight: 20,
   },
   payButtonText: {
     fontSize: 16,

@@ -1,8 +1,9 @@
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Alert, Switch } from "react-native";
 import { Stack, useRouter } from "expo-router";
-import { User as UserIcon, Phone, Mail, Car, LogOut, Plus, Trash2, CheckCircle, Bell, CreditCard, Clock, Globe, Shield, Info, HelpCircle, Moon, ChevronRight } from "lucide-react-native";
+import { User as UserIcon, Phone, Mail, Car, LogOut, Plus, Trash2, CheckCircle, Bell, CreditCard, Clock, Globe, Shield, Info, HelpCircle, Moon, ChevronRight, Crown } from "lucide-react-native";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import { vehicleColors } from "@/constants/colors";
 import { VehicleType } from "@/types/parking";
 
@@ -16,6 +17,7 @@ const vehicleIcons: Record<VehicleType, string> = {
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout, removeVehicle, setDefaultVehicle } = useAuth();
+  const { isPremium } = useRevenueCat();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [autoExtendEnabled, setAutoExtendEnabled] = useState(false);
   const [darkModeEnabled, setDarkModeEnabled] = useState(false);
@@ -178,6 +180,32 @@ export default function ProfileScreen() {
               })}
             </View>
           )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Premium</Text>
+          
+          <View style={styles.settingsList}>
+            <TouchableOpacity 
+              style={styles.settingItem}
+              onPress={() => router.push('/premium')}
+            >
+              <View style={styles.settingLeft}>
+                <View style={[styles.settingIconContainer, { backgroundColor: '#FEF3C7' }]}>
+                  <Crown size={20} color="#F59E0B" />
+                </View>
+                <View style={styles.settingInfo}>
+                  <Text style={styles.settingTitle}>
+                    {isPremium ? 'Premium Member' : 'Upgrade to Premium'}
+                  </Text>
+                  <Text style={styles.settingSubtitle}>
+                    {isPremium ? 'Manage subscription' : '20% off + exclusive benefits'}
+                  </Text>
+                </View>
+              </View>
+              <ChevronRight size={20} color="#9CA3AF" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.section}>
