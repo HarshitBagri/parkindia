@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { Session } from '@supabase/supabase-js';
 import { Profile, Vehicle } from '@/types/supabase';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import * as Crypto from 'expo-crypto';
+
 
 export interface UserVehicle {
   id?: string;
@@ -517,42 +517,47 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
 
       console.log('Apple credential received:', credential.user);
 
-      const appleUserId = credential.user;
-      const name = credential.fullName
-        ? `${credential.fullName.givenName || ''} ${credential.fullName.familyName || ''}`.trim()
-        : 'Apple User';
-      const email = credential.email || undefined;
-
-      const { data: existingProfile, error: profileError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('apple_user_id', appleUserId)
-        .single();
-
-      if (profileError && profileError.code !== 'PGRST116') {
-        console.error('Error checking profile:', profileError);
+      if (!credential.identityToken) {
+        return { error: 'No identity token received from Apple' };
       }
 
-      let userId: string;
-      let isNewUser = false;
+      const name = credential.fullName
+        ? `${credential.fullName.givenName || ''} ${credential.fullName.familyName || ''}`.trim()
+        : '';
 
-      if (existingProfile) {
-        const typedExistingProfile = existingProfile as Profile;
-        console.log('Existing Apple user found:', typedExistingProfile.id);
-        userId = typedExistingProfile.id;
-      } else {
+      const { data, error: signInError } = await supabase.auth.signInWithIdToken({
+        provider: 'apple',
+        token: credential.identityToken,
+      });
+
+      if (signInError) {
+        console.error('Supabase Apple sign in error:', signInError);
+        return { error: signInError.message };
+      }
+
+      if (!data.user) {
+        return { error: 'No user returned from sign in' };
+      }
+
+      console.log('Supabase user created/signed in:', data.user.id);
+
+      const { data: existingProfile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', data.user.id)
+        .single();
+
+      const isNewUser = !existingProfile;
+
+      if (isNewUser) {
         console.log('New Apple user, creating profile');
-        isNewUser = true;
-        userId = Crypto.randomUUID();
-
         const { error: insertError } = await supabase
           .from('profiles')
           .insert({
-            id: userId,
-            apple_user_id: appleUserId,
+            id: data.user.id,
             name: name || 'Apple User',
             phone: '',
-            email: email || null,
+            email: credential.email || data.user.email || null,
           });
 
         if (insertError) {
@@ -560,8 +565,6 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
           return { error: 'Failed to create user profile' };
         }
       }
-
-      await fetchUserProfile(userId);
 
       return { error: null, isNewUser };
     } catch (error: any) {
