@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
-import { User, Phone, Mail, ArrowLeft, ChevronRight, Shield, Lock } from 'lucide-react-native';
+import { User, Phone, Mail, ArrowLeft, ChevronRight, Shield, Lock, Apple } from 'lucide-react-native';
 import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -26,6 +26,8 @@ export default function LoginScreen() {
   useEffect(() => {
     if (Platform.OS === 'ios') {
       AppleAuthentication.isAvailableAsync().then(setIsAppleAvailable);
+    } else {
+      setIsAppleAvailable(true);
     }
   }, []);
 
@@ -245,13 +247,24 @@ export default function LoginScreen() {
             <View style={styles.dividerLine} />
           </View>
 
-          <AppleAuthentication.AppleAuthenticationButton
-            buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-            cornerRadius={12}
-            style={styles.appleButton}
-            onPress={handleAppleSignIn}
-          />
+          {Platform.OS === 'ios' ? (
+            <AppleAuthentication.AppleAuthenticationButton
+              buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+              buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+              cornerRadius={12}
+              style={styles.appleButton}
+              onPress={handleAppleSignIn}
+            />
+          ) : (
+            <TouchableOpacity
+              style={styles.customAppleButton}
+              onPress={handleAppleSignIn}
+              activeOpacity={0.8}
+            >
+              <Apple size={20} color="#fff" />
+              <Text style={styles.customAppleButtonText}>Sign in with Apple</Text>
+            </TouchableOpacity>
+          )}
         </>
       )}
     </>
@@ -857,6 +870,20 @@ const styles = StyleSheet.create({
   appleButton: {
     width: '100%',
     height: 50,
+  },
+  customAppleButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#000',
+    borderRadius: 12,
+    height: 50,
+    gap: 10,
+  },
+  customAppleButtonText: {
+    fontSize: 17,
+    fontWeight: '600' as const,
+    color: '#fff',
   },
   methodContainer: {
     gap: 12,
