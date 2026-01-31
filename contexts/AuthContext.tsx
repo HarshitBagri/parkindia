@@ -514,48 +514,54 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         ],
       });
 
-      if (credential.identityToken) {
-        const { data, error } = await supabase.auth.signInWithIdToken({
-          provider: 'apple',
-          token: credential.identityToken,
-        });
+      console.log('Apple credential received:', credential.user);
 
-        if (error) {
-          console.error('Apple sign in error:', error);
-          if (error.message.includes('Provider') && error.message.includes('not enabled')) {
-            return { error: 'Apple Sign In is not configured. Please use phone or email sign in.' };
-          }
-          return { error: error.message };
-        }
+      const appleUserId = credential.user;
+      const name = credential.fullName
+        ? `${credential.fullName.givenName || ''} ${credential.fullName.familyName || ''}`.trim()
+        : 'Apple User';
+      const email = credential.email || undefined;
 
-        if (data.user) {
-          const { data: existingProfile } = await supabase
-            .from('profiles')
-            .select('id')
-            .eq('id', data.user.id)
-            .single();
+      const { data: existingProfile, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('apple_user_id', appleUserId)
+        .single();
 
-          if (!existingProfile) {
-            const name = credential.fullName
-              ? `${credential.fullName.givenName || ''} ${credential.fullName.familyName || ''}`.trim()
-              : 'User';
-            const email = credential.email || undefined;
+      if (profileError && profileError.code !== 'PGRST116') {
+        console.error('Error checking profile:', profileError);
+      }
 
-            await supabase
-              .from('profiles')
-              .upsert({
-                id: data.user.id,
-                name,
-                phone: '',
-                email: email || null,
-              });
-          }
+      let userId: string;
+      let isNewUser = false;
 
-          return { error: null, isNewUser: !existingProfile };
+      if (existingProfile) {
+        console.log('Existing Apple user found:', existingProfile.id);
+        userId = existingProfile.id;
+      } else {
+        console.log('New Apple user, creating profile');
+        isNewUser = true;
+        userId = `apple_${appleUserId}_${Date.now()}`;
+
+        const { error: insertError } = await supabase
+          .from('profiles')
+          .insert({
+            id: userId,
+            apple_user_id: appleUserId,
+            name: name || 'Apple User',
+            phone: '',
+            email: email || null,
+          });
+
+        if (insertError) {
+          console.error('Error creating profile:', insertError);
+          return { error: 'Failed to create user profile' };
         }
       }
 
-      return { error: 'No identity token received' };
+      await fetchUserProfile(userId);
+
+      return { error: null, isNewUser };
     } catch (error: any) {
       if (error.code === 'ERR_REQUEST_CANCELED') {
         return { error: null };
