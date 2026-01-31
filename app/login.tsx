@@ -27,8 +27,6 @@ export default function LoginScreen() {
   useEffect(() => {
     if (Platform.OS === 'ios') {
       AppleAuthentication.isAvailableAsync().then(setIsAppleAvailable);
-    } else {
-      setIsAppleAvailable(true);
     }
   }, []);
 
