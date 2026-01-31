@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { Session } from '@supabase/supabase-js';
 import { Profile, Vehicle } from '@/types/supabase';
 import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
 
 export interface UserVehicle {
   id?: string;
@@ -542,7 +543,7 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
       } else {
         console.log('New Apple user, creating profile');
         isNewUser = true;
-        userId = `apple_${appleUserId}_${Date.now()}`;
+        userId = Crypto.randomUUID();
 
         const { error: insertError } = await supabase
           .from('profiles')
