@@ -536,8 +536,9 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
       let isNewUser = false;
 
       if (existingProfile) {
-        console.log('Existing Apple user found:', existingProfile.id);
-        userId = existingProfile.id;
+        const typedExistingProfile = existingProfile as Profile;
+        console.log('Existing Apple user found:', typedExistingProfile.id);
+        userId = typedExistingProfile.id;
       } else {
         console.log('New Apple user, creating profile');
         isNewUser = true;
