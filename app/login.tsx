@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
-import { User, Phone, Mail, ArrowLeft, ChevronRight, Shield, Lock, Apple } from 'lucide-react-native';
+import { User, Phone, Mail, ArrowLeft, ChevronRight, Shield, Lock } from 'lucide-react-native';
+import Svg, { Path } from 'react-native-svg';
 import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -261,7 +262,12 @@ export default function LoginScreen() {
               onPress={handleAppleSignIn}
               activeOpacity={0.8}
             >
-              <Apple size={20} color="#fff" />
+              <Svg width={18} height={22} viewBox="0 0 17 20" fill="none">
+                <Path
+                  d="M8.31 4.3c.86 0 1.94-.58 2.58-1.35.57-.69 1-1.66 1-2.63 0-.13-.01-.26-.03-.37-.95.04-2.1.64-2.78 1.44-.54.62-1.07 1.58-1.07 2.57 0 .14.02.29.04.34.06.01.17.03.26.03v-.03zm-2.34 1.18c-1.33 0-2.7.8-3.57 1.87C1.36 8.66.83 10.5.83 12.55c0 2.91 1.77 6.92 4.05 6.92.6 0 1.38-.22 2.2-.56.82-.34 1.58-.56 2.29-.56.73 0 1.41.2 2.16.5.83.33 1.55.5 2.16.5 2.68 0 4.48-4.05 4.48-4.12 0-.05-.04-.1-.1-.13-1.34-.66-2.38-2.05-2.38-3.9 0-1.61.88-3.04 2.23-3.77.07-.04.1-.1.1-.14 0-.05-.02-.1-.06-.14-.9-1.08-2.2-1.68-3.44-1.68-.9 0-1.64.24-2.29.52-.62.26-1.16.48-1.76.48-.65 0-1.28-.23-1.97-.52-.7-.3-1.47-.56-2.54-.56z"
+                  fill="#fff"
+                />
+              </Svg>
               <Text style={styles.customAppleButtonText}>Sign in with Apple</Text>
             </TouchableOpacity>
           )}
