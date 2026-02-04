@@ -3,11 +3,13 @@ import { useRouter } from 'expo-router';
 import { Car, MapPin, Shield, Clock, ChevronRight } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '@/contexts/ThemeContext';
 
 const { height } = Dimensions.get('window');
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const { colors, isDark } = useTheme();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
   const carAnim = useRef(new Animated.Value(-100)).current;
@@ -40,16 +42,16 @@ export default function WelcomeScreen() {
   ];
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <LinearGradient
-        colors={['#EFF6FF', '#DBEAFE', '#BFDBFE']}
+        colors={isDark ? [colors.background, colors.surfaceSecondary, colors.surface] : ['#EFF6FF', '#DBEAFE', '#BFDBFE']}
         style={styles.gradient}
       />
-      
-      <View style={styles.decorativeCircle} />
-      <View style={styles.decorativeCircle2} />
 
-      <Animated.View 
+      <View style={[styles.decorativeCircle, { backgroundColor: isDark ? colors.surfaceSecondary : 'rgba(147, 197, 253, 0.4)' }]} />
+      <View style={[styles.decorativeCircle2, { backgroundColor: isDark ? colors.surface : 'rgba(191, 219, 254, 0.6)' }]} />
+
+      <Animated.View
         style={[
           styles.logoContainer,
           {
@@ -58,14 +60,14 @@ export default function WelcomeScreen() {
           }
         ]}
       >
-        <View style={styles.logoCircle}>
+        <View style={[styles.logoCircle, { backgroundColor: colors.primary }]}>
           <Car size={48} color="#fff" strokeWidth={1.5} />
         </View>
-        <Text style={styles.logoText}>ParkEasy</Text>
-        <Text style={styles.tagline}>Smart Parking for Indian Streets</Text>
+        <Text style={[styles.logoText, { color: colors.text }]}>ParkEasy</Text>
+        <Text style={[styles.tagline, { color: colors.textSecondary }]}>Smart Parking for Indian Streets</Text>
       </Animated.View>
 
-      <Animated.View 
+      <Animated.View
         style={[
           styles.featuresContainer,
           {
@@ -77,20 +79,20 @@ export default function WelcomeScreen() {
         {features.map((feature, index) => {
           const Icon = feature.icon;
           return (
-            <View key={index} style={styles.featureCard}>
-              <View style={styles.featureIconContainer}>
-                <Icon size={22} color="#3B82F6" strokeWidth={2} />
+            <View key={index} style={[styles.featureCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={[styles.featureIconContainer, { backgroundColor: colors.primaryLight }]}>
+                <Icon size={22} color={colors.primary} strokeWidth={2} />
               </View>
               <View style={styles.featureContent}>
-                <Text style={styles.featureTitle}>{feature.title}</Text>
-                <Text style={styles.featureDesc}>{feature.desc}</Text>
+                <Text style={[styles.featureTitle, { color: colors.text }]}>{feature.title}</Text>
+                <Text style={[styles.featureDesc, { color: colors.textSecondary }]}>{feature.desc}</Text>
               </View>
             </View>
           );
         })}
       </Animated.View>
 
-      <Animated.View 
+      <Animated.View
         style={[
           styles.bottomContainer,
           {
@@ -100,7 +102,7 @@ export default function WelcomeScreen() {
         ]}
       >
         <TouchableOpacity
-          style={styles.primaryButton}
+          style={[styles.primaryButton, { backgroundColor: colors.primary }]}
           onPress={() => router.push('/login')}
           activeOpacity={0.9}
         >
@@ -108,7 +110,7 @@ export default function WelcomeScreen() {
           <ChevronRight size={20} color="#fff" />
         </TouchableOpacity>
 
-        <Text style={styles.termsText}>
+        <Text style={[styles.termsText, { color: colors.textTertiary }]}>
           By continuing, you agree to our Terms of Service
         </Text>
       </Animated.View>

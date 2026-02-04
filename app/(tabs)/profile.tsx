@@ -4,6 +4,7 @@ import { User as UserIcon, Phone, Mail, Car, LogOut, Plus, Trash2, CheckCircle, 
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
+import { useTheme } from "@/contexts/ThemeContext";
 import { vehicleColors } from "@/constants/colors";
 import { VehicleType } from "@/types/parking";
 
@@ -18,9 +19,9 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout, removeVehicle, setDefaultVehicle } = useAuth();
   const { isPremium } = useRevenueCat();
+  const { isDark, setThemeMode, colors } = useTheme();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [autoExtendEnabled, setAutoExtendEnabled] = useState(false);
-  const [darkModeEnabled, setDarkModeEnabled] = useState(false);
 
   const handleLogout = () => {
     Alert.alert(
@@ -59,6 +60,30 @@ export default function ProfileScreen() {
     setDefaultVehicle(vehicleNumber);
   };
 
+  const handleAutoExtendToggle = (newValue: boolean) => {
+    if (newValue) {
+      // Enabling auto-extend - show warning about 2x charges
+      Alert.alert(
+        'Enable Auto-Extend Parking?',
+        'When enabled, your parking will automatically extend if time expires.\n\n⚠️ Extended time is charged at 2x the normal rate.\n\n💡 Tip: If auto-extend is OFF and you overstay, you will be liable for a 5x fine.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Enable', onPress: () => setAutoExtendEnabled(true) },
+        ]
+      );
+    } else {
+      // Disabling auto-extend - warn about 5x fine
+      Alert.alert(
+        'Disable Auto-Extend?',
+        '⚠️ Warning: If you disable auto-extend and overstay your parking time, you will be liable for a fine of 5x the parking charges.\n\nAre you sure you want to disable it?',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Disable', style: 'destructive', onPress: () => setAutoExtendEnabled(false) },
+        ]
+      );
+    }
+  };
+
   if (!user) {
     return (
       <View style={styles.container}>
@@ -77,13 +102,21 @@ export default function ProfileScreen() {
     );
   }
 
+  const dynamicStyles = {
+    container: { backgroundColor: colors.background },
+    surface: { backgroundColor: colors.surface },
+    text: { color: colors.text },
+    textSecondary: { color: colors.textSecondary },
+    border: { borderColor: colors.border },
+  };
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, dynamicStyles.container]}>
       <Stack.Screen options={{ title: 'Profile', headerShown: false }} />
-      
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Profile</Text>
-        <Text style={styles.headerSubtitle}>Manage your account</Text>
+
+      <View style={[styles.header, dynamicStyles.surface, { borderBottomColor: colors.border }]}>
+        <Text style={[styles.headerTitle, dynamicStyles.text]}>Profile</Text>
+        <Text style={[styles.headerSubtitle, dynamicStyles.textSecondary]}>Manage your account</Text>
       </View>
 
       <ScrollView
@@ -91,43 +124,43 @@ export default function ProfileScreen() {
         contentContainerStyle={styles.contentContainer}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.profileCard}>
+        <View style={[styles.profileCard, dynamicStyles.surface]}>
           <View style={styles.avatarContainer}>
-            <View style={styles.avatar}>
-              <UserIcon size={32} color="#2563EB" strokeWidth={2} />
+            <View style={[styles.avatar, { backgroundColor: colors.primaryLight, borderColor: colors.primary }]}>
+              <UserIcon size={32} color={colors.primary} strokeWidth={2} />
             </View>
           </View>
-          <Text style={styles.userName}>{user.name}</Text>
-          
+          <Text style={[styles.userName, dynamicStyles.text]}>{user.name}</Text>
+
           <View style={styles.infoContainer}>
             {user.phone && (
-              <View style={styles.infoRow}>
-                <View style={styles.infoIcon}>
-                  <Phone size={16} color="#6B7280" />
+              <View style={[styles.infoRow, { backgroundColor: colors.surfaceSecondary }]}>
+                <View style={[styles.infoIcon, dynamicStyles.surface]}>
+                  <Phone size={16} color={colors.textSecondary} />
                 </View>
-                <Text style={styles.infoText}>{user.phone}</Text>
+                <Text style={[styles.infoText, dynamicStyles.text]}>{user.phone}</Text>
               </View>
             )}
             {user.email && (
-              <View style={styles.infoRow}>
-                <View style={styles.infoIcon}>
-                  <Mail size={16} color="#6B7280" />
+              <View style={[styles.infoRow, { backgroundColor: colors.surfaceSecondary }]}>
+                <View style={[styles.infoIcon, dynamicStyles.surface]}>
+                  <Mail size={16} color={colors.textSecondary} />
                 </View>
-                <Text style={styles.infoText}>{user.email}</Text>
+                <Text style={[styles.infoText, dynamicStyles.text]}>{user.email}</Text>
               </View>
             )}
           </View>
         </View>
 
-        <View style={styles.section}>
+        <View style={[styles.section, dynamicStyles.surface]}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>My Vehicles</Text>
+            <Text style={[styles.sectionTitle, dynamicStyles.text]}>My Vehicles</Text>
             <TouchableOpacity
-              style={styles.addButton}
+              style={[styles.addButton, { backgroundColor: colors.primaryLight }]}
               onPress={() => router.push('/register-vehicle')}
             >
-              <Plus size={18} color="#2563EB" strokeWidth={2.5} />
-              <Text style={styles.addButtonText}>Add</Text>
+              <Plus size={18} color={colors.primary} strokeWidth={2.5} />
+              <Text style={[styles.addButtonText, { color: colors.primary }]}>Add</Text>
             </TouchableOpacity>
           </View>
 
@@ -140,16 +173,16 @@ export default function ProfileScreen() {
           ) : (
             <View style={styles.vehiclesList}>
               {user.vehicles.map((vehicle, index) => {
-                const colors = vehicleColors[vehicle.vehicleType];
+                const vColors = vehicleColors[vehicle.vehicleType];
                 return (
-                  <View key={index} style={styles.vehicleCard}>
+                  <View key={index} style={[styles.vehicleCard, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
                     <View style={styles.vehicleCardLeft}>
-                      <View style={[styles.vehicleIconCircle, { backgroundColor: colors.light }]}>
+                      <View style={[styles.vehicleIconCircle, { backgroundColor: vColors.light }]}>
                         <Text style={styles.vehicleEmoji}>{vehicleIcons[vehicle.vehicleType]}</Text>
                       </View>
                       <View style={styles.vehicleInfo}>
-                        <Text style={styles.vehicleNumber}>{vehicle.vehicleNumber}</Text>
-                        <Text style={styles.vehicleType}>
+                        <Text style={[styles.vehicleNumber, dynamicStyles.text]}>{vehicle.vehicleNumber}</Text>
+                        <Text style={[styles.vehicleType, dynamicStyles.textSecondary]}>
                           {vehicle.vehicleType.charAt(0).toUpperCase() + vehicle.vehicleType.slice(1)}
                         </Text>
                       </View>
@@ -182,11 +215,11 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Premium</Text>
-          
+        <View style={[styles.section, dynamicStyles.surface]}>
+          <Text style={[styles.sectionTitle, dynamicStyles.text]}>Premium</Text>
+
           <View style={styles.settingsList}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.settingItem}
               onPress={() => router.push('/premium')}
             >
@@ -195,147 +228,147 @@ export default function ProfileScreen() {
                   <Crown size={20} color="#F59E0B" />
                 </View>
                 <View style={styles.settingInfo}>
-                  <Text style={styles.settingTitle}>
+                  <Text style={[styles.settingTitle, dynamicStyles.text]}>
                     {isPremium ? 'Premium Member' : 'Upgrade to Premium'}
                   </Text>
-                  <Text style={styles.settingSubtitle}>
+                  <Text style={[styles.settingSubtitle, dynamicStyles.textSecondary]}>
                     {isPremium ? 'Manage subscription' : '20% off + exclusive benefits'}
                   </Text>
                 </View>
               </View>
-              <ChevronRight size={20} color="#9CA3AF" />
+              <ChevronRight size={20} color={colors.textTertiary} />
             </TouchableOpacity>
           </View>
         </View>
 
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Settings</Text>
-          
+        <View style={[styles.section, dynamicStyles.surface]}>
+          <Text style={[styles.sectionTitle, dynamicStyles.text]}>Settings</Text>
+
           <View style={styles.settingsList}>
-            <View style={styles.settingItem}>
+            <View style={[styles.settingItem, { borderBottomColor: colors.borderLight }]}>
               <View style={styles.settingLeft}>
-                <View style={styles.settingIconContainer}>
-                  <Bell size={20} color="#2563EB" />
+                <View style={[styles.settingIconContainer, { backgroundColor: colors.surfaceSecondary }]}>
+                  <Bell size={20} color={colors.primary} />
                 </View>
                 <View style={styles.settingInfo}>
-                  <Text style={styles.settingTitle}>Notifications</Text>
-                  <Text style={styles.settingSubtitle}>Booking reminders & updates</Text>
+                  <Text style={[styles.settingTitle, dynamicStyles.text]}>Notifications</Text>
+                  <Text style={[styles.settingSubtitle, dynamicStyles.textSecondary]}>Booking reminders & updates</Text>
                 </View>
               </View>
               <Switch
                 value={notificationsEnabled}
                 onValueChange={setNotificationsEnabled}
-                trackColor={{ false: '#D1D5DB', true: '#93C5FD' }}
-                thumbColor={notificationsEnabled ? '#2563EB' : '#F3F4F6'}
+                trackColor={{ false: colors.border, true: colors.primaryLight }}
+                thumbColor={notificationsEnabled ? colors.primary : colors.surfaceSecondary}
               />
             </View>
 
-            <TouchableOpacity style={styles.settingItem}>
+            <TouchableOpacity style={[styles.settingItem, { borderBottomColor: colors.borderLight }]}>
               <View style={styles.settingLeft}>
-                <View style={styles.settingIconContainer}>
+                <View style={[styles.settingIconContainer, { backgroundColor: colors.surfaceSecondary }]}>
                   <CreditCard size={20} color="#10B981" />
                 </View>
                 <View style={styles.settingInfo}>
-                  <Text style={styles.settingTitle}>Payment Methods</Text>
-                  <Text style={styles.settingSubtitle}>Manage saved cards</Text>
+                  <Text style={[styles.settingTitle, dynamicStyles.text]}>Payment Methods</Text>
+                  <Text style={[styles.settingSubtitle, dynamicStyles.textSecondary]}>Manage saved cards</Text>
                 </View>
               </View>
-              <ChevronRight size={20} color="#9CA3AF" />
+              <ChevronRight size={20} color={colors.textTertiary} />
             </TouchableOpacity>
 
-            <View style={styles.settingItem}>
+            <View style={[styles.settingItem, { borderBottomColor: colors.borderLight }]}>
               <View style={styles.settingLeft}>
-                <View style={styles.settingIconContainer}>
+                <View style={[styles.settingIconContainer, { backgroundColor: colors.surfaceSecondary }]}>
                   <Clock size={20} color="#F59E0B" />
                 </View>
                 <View style={styles.settingInfo}>
-                  <Text style={styles.settingTitle}>Auto-extend Parking</Text>
-                  <Text style={styles.settingSubtitle}>Extend time automatically</Text>
+                  <Text style={[styles.settingTitle, dynamicStyles.text]}>Auto-extend Parking</Text>
+                  <Text style={[styles.settingSubtitle, dynamicStyles.textSecondary]}>Extend time automatically</Text>
                 </View>
               </View>
               <Switch
                 value={autoExtendEnabled}
-                onValueChange={setAutoExtendEnabled}
-                trackColor={{ false: '#D1D5DB', true: '#FCD34D' }}
-                thumbColor={autoExtendEnabled ? '#F59E0B' : '#F3F4F6'}
+                onValueChange={handleAutoExtendToggle}
+                trackColor={{ false: colors.border, true: '#FCD34D' }}
+                thumbColor={autoExtendEnabled ? '#F59E0B' : colors.surfaceSecondary}
               />
             </View>
 
-            <TouchableOpacity style={styles.settingItem}>
+            <TouchableOpacity style={[styles.settingItem, { borderBottomColor: colors.borderLight }]}>
               <View style={styles.settingLeft}>
-                <View style={styles.settingIconContainer}>
+                <View style={[styles.settingIconContainer, { backgroundColor: colors.surfaceSecondary }]}>
                   <Globe size={20} color="#8B5CF6" />
                 </View>
                 <View style={styles.settingInfo}>
-                  <Text style={styles.settingTitle}>Language & Region</Text>
-                  <Text style={styles.settingSubtitle}>English (India)</Text>
+                  <Text style={[styles.settingTitle, dynamicStyles.text]}>Language & Region</Text>
+                  <Text style={[styles.settingSubtitle, dynamicStyles.textSecondary]}>English (India)</Text>
                 </View>
               </View>
-              <ChevronRight size={20} color="#9CA3AF" />
+              <ChevronRight size={20} color={colors.textTertiary} />
             </TouchableOpacity>
 
-            <View style={styles.settingItem}>
+            <View style={[styles.settingItem, { borderBottomColor: colors.borderLight }]}>
               <View style={styles.settingLeft}>
-                <View style={styles.settingIconContainer}>
+                <View style={[styles.settingIconContainer, { backgroundColor: colors.surfaceSecondary }]}>
                   <Moon size={20} color="#6366F1" />
                 </View>
                 <View style={styles.settingInfo}>
-                  <Text style={styles.settingTitle}>Dark Mode</Text>
-                  <Text style={styles.settingSubtitle}>Enable dark theme</Text>
+                  <Text style={[styles.settingTitle, dynamicStyles.text]}>Dark Mode</Text>
+                  <Text style={[styles.settingSubtitle, dynamicStyles.textSecondary]}>Enable dark theme</Text>
                 </View>
               </View>
               <Switch
-                value={darkModeEnabled}
-                onValueChange={setDarkModeEnabled}
-                trackColor={{ false: '#D1D5DB', true: '#A5B4FC' }}
-                thumbColor={darkModeEnabled ? '#6366F1' : '#F3F4F6'}
+                value={isDark}
+                onValueChange={(value) => setThemeMode(value ? 'dark' : 'light')}
+                trackColor={{ false: colors.border, true: '#A5B4FC' }}
+                thumbColor={isDark ? '#6366F1' : colors.surfaceSecondary}
               />
             </View>
 
-            <TouchableOpacity style={styles.settingItem}>
+            <TouchableOpacity style={[styles.settingItem, { borderBottomColor: colors.borderLight }]}>
               <View style={styles.settingLeft}>
-                <View style={styles.settingIconContainer}>
+                <View style={[styles.settingIconContainer, { backgroundColor: colors.surfaceSecondary }]}>
                   <Shield size={20} color="#EF4444" />
                 </View>
                 <View style={styles.settingInfo}>
-                  <Text style={styles.settingTitle}>Privacy & Security</Text>
-                  <Text style={styles.settingSubtitle}>Account & password</Text>
+                  <Text style={[styles.settingTitle, dynamicStyles.text]}>Privacy & Security</Text>
+                  <Text style={[styles.settingSubtitle, dynamicStyles.textSecondary]}>Account & password</Text>
                 </View>
               </View>
-              <ChevronRight size={20} color="#9CA3AF" />
+              <ChevronRight size={20} color={colors.textTertiary} />
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.settingItem}>
+            <TouchableOpacity style={[styles.settingItem, { borderBottomColor: colors.borderLight }]}>
               <View style={styles.settingLeft}>
-                <View style={styles.settingIconContainer}>
+                <View style={[styles.settingIconContainer, { backgroundColor: colors.surfaceSecondary }]}>
                   <HelpCircle size={20} color="#06B6D4" />
                 </View>
                 <View style={styles.settingInfo}>
-                  <Text style={styles.settingTitle}>Help & Support</Text>
-                  <Text style={styles.settingSubtitle}>FAQs & contact us</Text>
+                  <Text style={[styles.settingTitle, dynamicStyles.text]}>Help & Support</Text>
+                  <Text style={[styles.settingSubtitle, dynamicStyles.textSecondary]}>FAQs & contact us</Text>
                 </View>
               </View>
-              <ChevronRight size={20} color="#9CA3AF" />
+              <ChevronRight size={20} color={colors.textTertiary} />
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.settingItem}>
+            <TouchableOpacity style={[styles.settingItem, { borderBottomWidth: 0 }]}>
               <View style={styles.settingLeft}>
-                <View style={styles.settingIconContainer}>
-                  <Info size={20} color="#64748B" />
+                <View style={[styles.settingIconContainer, { backgroundColor: colors.surfaceSecondary }]}>
+                  <Info size={20} color={colors.textTertiary} />
                 </View>
                 <View style={styles.settingInfo}>
-                  <Text style={styles.settingTitle}>About</Text>
-                  <Text style={styles.settingSubtitle}>Version 1.0.0</Text>
+                  <Text style={[styles.settingTitle, dynamicStyles.text]}>About</Text>
+                  <Text style={[styles.settingSubtitle, dynamicStyles.textSecondary]}>Version 1.0.0</Text>
                 </View>
               </View>
-              <ChevronRight size={20} color="#9CA3AF" />
+              <ChevronRight size={20} color={colors.textTertiary} />
             </TouchableOpacity>
           </View>
         </View>
 
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <LogOut size={20} color="#EF4444" />
-          <Text style={styles.logoutButtonText}>Logout</Text>
+        <TouchableOpacity style={[styles.logoutButton, dynamicStyles.surface, { borderColor: colors.errorLight }]} onPress={handleLogout}>
+          <LogOut size={20} color={colors.error} />
+          <Text style={[styles.logoutButtonText, { color: colors.error }]}>Logout</Text>
         </TouchableOpacity>
       </ScrollView>
     </View>

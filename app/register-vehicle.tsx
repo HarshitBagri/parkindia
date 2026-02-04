@@ -3,6 +3,7 @@ import { useRouter, Stack } from 'expo-router';
 import { Car, Bike, Bus, Truck, ArrowLeft, ChevronRight, Check, Info } from 'lucide-react-native';
 import { useState, useEffect, useRef } from 'react';
 import { useAuth, validateIndianVehicleNumber, detectVehicleType } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { VehicleType } from '@/types/parking';
 import { vehicleColors } from '@/constants/colors';
 
@@ -16,13 +17,14 @@ const vehicleTypes: { type: VehicleType; label: string; icon: any; examples: str
 export default function RegisterVehicleScreen() {
   const router = useRouter();
   const { addVehicle } = useAuth();
+  const { colors } = useTheme();
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [selectedType, setSelectedType] = useState<VehicleType | null>(null);
   const [detectedType, setDetectedType] = useState<VehicleType | null>(null);
   const [isValidNumber, setIsValidNumber] = useState(false);
   const [formattedNumber, setFormattedNumber] = useState('');
   const [showDetectionInfo, setShowDetectionInfo] = useState(false);
-  
+
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const slideAnim = useRef(new Animated.Value(20)).current;
 
@@ -61,11 +63,11 @@ export default function RegisterVehicleScreen() {
   const handleVehicleNumberChange = (text: string) => {
     const upperText = text.toUpperCase();
     setVehicleNumber(upperText);
-    
+
     const { isValid, formatted } = validateIndianVehicleNumber(upperText);
     setIsValidNumber(isValid);
     setFormattedNumber(formatted);
-    
+
     if (isValid) {
       const detected = detectVehicleType(upperText);
       setDetectedType(detected);
@@ -86,7 +88,7 @@ export default function RegisterVehicleScreen() {
 
     addVehicle(formattedNumber, selectedType);
     console.log('Vehicle registered:', formattedNumber, selectedType);
-    router.replace('/(tabs)');
+    router.back();
   };
 
   const handleSkip = () => {
@@ -94,9 +96,9 @@ export default function RegisterVehicleScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
-      
+
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
@@ -110,18 +112,18 @@ export default function RegisterVehicleScreen() {
             style={styles.backButton}
             onPress={() => router.back()}
           >
-            <ArrowLeft size={24} color="#1E3A5F" />
+            <ArrowLeft size={24} color={colors.text} />
           </TouchableOpacity>
 
           <View style={styles.headerContainer}>
-            <Text style={styles.title}>Add Your Vehicle</Text>
-            <Text style={styles.subtitle}>
+            <Text style={[styles.title, { color: colors.text }]}>Add Your Vehicle</Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
               Enter your vehicle registration number and we will detect the type automatically
             </Text>
           </View>
 
           <View style={styles.inputSection}>
-            <Text style={styles.inputLabel}>Vehicle Number</Text>
+            <Text style={[styles.inputLabel, { color: colors.text }]}>Vehicle Number</Text>
             <View style={[
               styles.vehicleInputContainer,
               isValidNumber && styles.vehicleInputValid,
@@ -142,7 +144,7 @@ export default function RegisterVehicleScreen() {
                 </View>
               )}
             </View>
-            
+
             {isValidNumber && (
               <Animated.View style={[styles.formattedContainer, { transform: [{ translateY: slideAnim }] }]}>
                 <Text style={styles.formattedLabel}>Formatted:</Text>
@@ -150,7 +152,7 @@ export default function RegisterVehicleScreen() {
               </Animated.View>
             )}
 
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.formatHint}
               onPress={() => setShowDetectionInfo(!showDetectionInfo)}
             >
@@ -198,7 +200,7 @@ export default function RegisterVehicleScreen() {
                 const isSelected = selectedType === vehicle.type;
                 const isDetected = detectedType === vehicle.type;
                 const colors = vehicleColors[vehicle.type];
-                
+
                 return (
                   <TouchableOpacity
                     key={vehicle.type}
@@ -249,7 +251,7 @@ export default function RegisterVehicleScreen() {
           >
             <Text style={styles.skipButtonText}>Skip for now</Text>
           </TouchableOpacity>
-          
+
           <TouchableOpacity
             style={[
               styles.continueButton,

@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ParkingProvider } from "@/contexts/ParkingContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { RevenueCatProvider } from "@/contexts/RevenueCatContext";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -20,11 +21,14 @@ function RootLayoutNav() {
   useEffect(() => {
     if (isLoading) return;
 
-    const inAuthGroup = segments[0] === 'welcome' || segments[0] === 'login' || segments[0] === 'register-vehicle';
-    
-    if (!isAuthenticated && !session && !inAuthGroup) {
+    // Only welcome and login should redirect authenticated users away
+    const inLoginGroup = segments[0] === 'welcome' || segments[0] === 'login';
+    // register-vehicle should be accessible whether authenticated or not
+    const isRegisterVehicle = segments[0] === 'register-vehicle';
+
+    if (!isAuthenticated && !session && !inLoginGroup && !isRegisterVehicle) {
       router.replace('/welcome');
-    } else if ((isAuthenticated || session) && inAuthGroup) {
+    } else if ((isAuthenticated || session) && inLoginGroup) {
       router.replace('/(tabs)');
     }
   }, [isAuthenticated, session, isLoading, segments]);
@@ -46,15 +50,17 @@ export default function RootLayout() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <RevenueCatProvider>
-          <ParkingProvider>
-            <GestureHandlerRootView>
-              <RootLayoutNav />
-            </GestureHandlerRootView>
-          </ParkingProvider>
-        </RevenueCatProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <RevenueCatProvider>
+            <ParkingProvider>
+              <GestureHandlerRootView>
+                <RootLayoutNav />
+              </GestureHandlerRootView>
+            </ParkingProvider>
+          </RevenueCatProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

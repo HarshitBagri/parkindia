@@ -2,14 +2,16 @@ import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { CheckCircle2, MapPin, Clock, Car } from 'lucide-react-native';
 import { useParking } from '@/contexts/ParkingContext';
+import { useTheme } from '@/contexts/ThemeContext';
 
 export default function BookingConfirmationScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
+  const { colors } = useTheme();
   const { bookings } = useParking();
 
   const bookingFromList = bookings.find((b) => b.id === params.bookingId);
-  
+
   const booking = bookingFromList || {
     id: params.bookingId as string,
     parkingSpotName: params.parkingSpotName as string,
@@ -23,8 +25,8 @@ export default function BookingConfirmationScreen() {
 
   if (!booking.id) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>Booking not found</Text>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.errorText, { color: colors.error }]}>Booking not found</Text>
       </View>
     );
   }
@@ -44,80 +46,80 @@ export default function BookingConfirmationScreen() {
   });
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
 
       <View style={styles.content}>
-        <View style={styles.successIcon}>
-          <CheckCircle2 size={64} color="#059669" />
+        <View style={[styles.successIcon, { backgroundColor: colors.successLight }]}>
+          <CheckCircle2 size={64} color={colors.success} />
         </View>
 
-        <Text style={styles.title}>Booking Confirmed!</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: colors.text }]}>Booking Confirmed!</Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           Your parking spot has been reserved successfully
         </Text>
 
-        <View style={styles.bookingCard}>
-          <View style={styles.bookingHeader}>
-            <Text style={styles.bookingId}>Booking ID: #{booking.id.slice(-6)}</Text>
+        <View style={[styles.bookingCard, { backgroundColor: colors.surface }]}>
+          <View style={[styles.bookingHeader, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.bookingId, { color: colors.primary }]}>Booking ID: #{booking.id.slice(-6)}</Text>
           </View>
 
           <View style={styles.detailsSection}>
             <View style={styles.detailRow}>
-              <MapPin size={20} color="#6B7280" />
+              <MapPin size={20} color={colors.textSecondary} />
               <View style={styles.detailContent}>
-                <Text style={styles.detailLabel}>Location</Text>
-                <Text style={styles.detailValue}>{booking.parkingSpotName}</Text>
-                <Text style={styles.detailSubValue}>
+                <Text style={[styles.detailLabel, { color: colors.textTertiary }]}>Location</Text>
+                <Text style={[styles.detailValue, { color: colors.text }]}>{booking.parkingSpotName}</Text>
+                <Text style={[styles.detailSubValue, { color: colors.textSecondary }]}>
                   {booking.parkingSpotAddress}
                 </Text>
               </View>
             </View>
 
             <View style={styles.detailRow}>
-              <Car size={20} color="#6B7280" />
+              <Car size={20} color={colors.textSecondary} />
               <View style={styles.detailContent}>
-                <Text style={styles.detailLabel}>Vehicle Details</Text>
-                <Text style={styles.detailValue}>
+                <Text style={[styles.detailLabel, { color: colors.textTertiary }]}>Vehicle Details</Text>
+                <Text style={[styles.detailValue, { color: colors.text }]}>
                   {String(booking.vehicleType).toUpperCase()} - {booking.vehicleNumber}
                 </Text>
               </View>
             </View>
 
             <View style={styles.detailRow}>
-              <Clock size={20} color="#6B7280" />
+              <Clock size={20} color={colors.textSecondary} />
               <View style={styles.detailContent}>
-                <Text style={styles.detailLabel}>Duration</Text>
-                <Text style={styles.detailValue}>
+                <Text style={[styles.detailLabel, { color: colors.textTertiary }]}>Duration</Text>
+                <Text style={[styles.detailValue, { color: colors.text }]}>
                   {startTime} - {endTime}
                 </Text>
-                <Text style={styles.detailSubValue}>{date}</Text>
+                <Text style={[styles.detailSubValue, { color: colors.textSecondary }]}>{date}</Text>
               </View>
             </View>
           </View>
 
-          <View style={styles.amountSection}>
-            <Text style={styles.amountLabel}>Total Paid</Text>
-            <Text style={styles.amountValue}>₹{booking.totalAmount}</Text>
+          <View style={[styles.amountSection, { borderTopColor: colors.border }]}>
+            <Text style={[styles.amountLabel, { color: colors.text }]}>Total Paid</Text>
+            <Text style={[styles.amountValue, { color: colors.success }]}>₹{booking.totalAmount}</Text>
           </View>
         </View>
 
-        <View style={styles.infoBox}>
-          <Text style={styles.infoText}>
+        <View style={[styles.infoBox, { backgroundColor: colors.primaryLight }]}>
+          <Text style={[styles.infoText, { color: colors.primary }]}>
             Please arrive within 15 minutes of your booking time. Show this confirmation at the parking entrance.
           </Text>
         </View>
       </View>
 
-      <View style={styles.footer}>
+      <View style={[styles.footer, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
         <TouchableOpacity
-          style={styles.secondaryButton}
+          style={[styles.secondaryButton, { backgroundColor: colors.surfaceSecondary }]}
           onPress={() => router.push('/(tabs)/bookings')}
         >
-          <Text style={styles.secondaryButtonText}>View Bookings</Text>
+          <Text style={[styles.secondaryButtonText, { color: colors.text }]}>View Bookings</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={styles.primaryButton}
+          style={[styles.primaryButton, { backgroundColor: colors.primary }]}
           onPress={() => router.push('/(tabs)')}
         >
           <Text style={styles.primaryButtonText}>Back to Home</Text>

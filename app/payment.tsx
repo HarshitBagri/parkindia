@@ -7,6 +7,8 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { CreditCard, CheckCircle2, ArrowLeft, Wallet, Smartphone } from 'lucide-react-native';
@@ -14,6 +16,7 @@ import { useState } from 'react';
 import { useParking } from '@/contexts/ParkingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { parkingSpots } from '@/mocks/parkingSpots';
 import { Booking, VehicleType } from '@/types/parking';
 import { PurchasesPackage } from 'react-native-purchases';
@@ -33,13 +36,14 @@ export default function PaymentScreen() {
   const { createBooking } = useParking();
   const { getDefaultVehicle } = useAuth();
   const { offerings, purchase, isPremium } = useRevenueCat();
-  
+  const { colors } = useTheme();
+
   const defaultVehicle = getDefaultVehicle();
-  
+
   const [selectedPayment, setSelectedPayment] = useState<PaymentMethodType>('iap');
   const [vehicleNumber, setVehicleNumber] = useState(defaultVehicle?.vehicleNumber || '');
   const [processing, setProcessing] = useState(false);
-  
+
   const [upiId, setUpiId] = useState('');
   const [cardNumber, setCardNumber] = useState('');
   const [cardExpiry, setCardExpiry] = useState('');
@@ -53,15 +57,15 @@ export default function PaymentScreen() {
 
   if (!spot) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>Invalid parking spot</Text>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.errorText, { color: colors.error }]}>Invalid parking spot</Text>
       </View>
     );
   }
 
   const getIAPPackage = (): PurchasesPackage | null => {
     if (!offerings?.current) return null;
-    
+
     const hoursKey = `${hoursNum}hr_parking`;
     const pkg = offerings.current.availablePackages.find(p => p.identifier === `$rc_${hoursKey}`);
     return pkg || null;
@@ -118,10 +122,10 @@ export default function PaymentScreen() {
         Alert.alert('Error', 'Package not available. Please try another payment method.');
         return;
       }
-      
+
       try {
         await purchase(pkg);
-        
+
         const booking: Booking = {
           id: Date.now().toString(),
           parkingSpotId: spot.id,
@@ -143,7 +147,7 @@ export default function PaymentScreen() {
         };
 
         await createBooking(booking);
-        
+
         Alert.alert(
           'Payment Successful',
           `Your parking has been booked!`,
@@ -177,7 +181,7 @@ export default function PaymentScreen() {
     }
 
     setProcessing(true);
-    
+
     setTimeout(async () => {
       const transactionId = `TXN${Date.now()}`;
       const paymentDetails = {
@@ -207,10 +211,10 @@ export default function PaymentScreen() {
       try {
         await createBooking(booking);
         console.log('Booking created successfully:', booking.id);
-        
+
         setTimeout(() => {
           setProcessing(false);
-          
+
           Alert.alert(
             'Payment Successful',
             `Transaction ID: ${transactionId}\nAmount: ₹${amount}`,
@@ -263,226 +267,233 @@ export default function PaymentScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => router.back()}
         >
-          <ArrowLeft size={24} color="#111827" />
+          <ArrowLeft size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Payment</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Payment</Text>
         <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
-        <View style={styles.bookingSummary}>
-          <Text style={styles.summaryTitle}>Booking Summary</Text>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Parking Spot</Text>
-            <Text style={styles.summaryValue}>{spot.name}</Text>
-          </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Vehicle Type</Text>
-            <Text style={styles.summaryValue}>{vehicleType}</Text>
-          </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Duration</Text>
-            <Text style={styles.summaryValue}>{hoursNum} hours</Text>
-          </View>
-          <View style={styles.summaryDivider} />
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryTotal}>Total Amount</Text>
-            <Text style={styles.summaryTotalValue}>₹{amount}</Text>
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Vehicle Number</Text>
-          <TextInput
-            style={styles.input}
-            value={vehicleNumber}
-            onChangeText={setVehicleNumber}
-            placeholder="e.g., DL 01 AB 1234"
-            placeholderTextColor="#9CA3AF"
-            autoCapitalize="characters"
-          />
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Payment Method</Text>
-          <View style={styles.paymentMethods}>
-            {paymentMethods.map((method) => {
-              const Icon = method.id === 'upi' ? Smartphone : method.id === 'card' ? CreditCard : Wallet;
-              return (
-                <TouchableOpacity
-                  key={method.id}
-                  style={[
-                    styles.paymentMethod,
-                    selectedPayment === method.id && styles.paymentMethodActive,
-                  ]}
-                  onPress={() => setSelectedPayment(method.id)}
-                >
-                  <View style={styles.paymentMethodLeft}>
-                    <View style={[
-                      styles.paymentMethodIcon,
-                      selectedPayment === method.id && styles.paymentMethodIconActive
-                    ]}>
-                      <Icon size={24} color={selectedPayment === method.id ? '#2563EB' : '#6B7280'} />
-                    </View>
-                    <View style={styles.paymentMethodInfo}>
-                      <Text
-                        style={[
-                          styles.paymentMethodLabel,
-                          selectedPayment === method.id &&
-                            styles.paymentMethodLabelActive,
-                        ]}
-                      >
-                        {method.label}
-                      </Text>
-                      <Text style={styles.paymentMethodDescription}>
-                        {method.description}
-                      </Text>
-                    </View>
-                  </View>
-                  {selectedPayment === method.id && (
-                    <CheckCircle2 size={20} color="#2563EB" />
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-
-        {selectedPayment === 'upi' && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>UPI Details</Text>
-            <TextInput
-              style={styles.input}
-              value={upiId}
-              onChangeText={setUpiId}
-              placeholder="Enter UPI ID (e.g., user@paytm)"
-              placeholderTextColor="#9CA3AF"
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-            <Text style={styles.inputHint}>
-              Enter your UPI ID linked to your bank account
-            </Text>
-          </View>
-        )}
-
-        {selectedPayment === 'card' && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Card Details</Text>
-            <View style={styles.cardInputs}>
-              <TextInput
-                style={styles.input}
-                value={cardNumber}
-                onChangeText={(text) => setCardNumber(formatCardNumber(text))}
-                placeholder="1234 5678 9012 3456"
-                placeholderTextColor="#9CA3AF"
-                keyboardType="numeric"
-                maxLength={19}
-              />
-              <TextInput
-                style={styles.input}
-                value={cardName}
-                onChangeText={setCardName}
-                placeholder="Cardholder Name"
-                placeholderTextColor="#9CA3AF"
-                autoCapitalize="words"
-              />
-              <View style={styles.cardRow}>
-                <TextInput
-                  style={[styles.input, styles.cardInputSmall]}
-                  value={cardExpiry}
-                  onChangeText={(text) => setCardExpiry(formatExpiry(text))}
-                  placeholder="MM/YY"
-                  placeholderTextColor="#9CA3AF"
-                  keyboardType="numeric"
-                  maxLength={5}
-                />
-                <TextInput
-                  style={[styles.input, styles.cardInputSmall]}
-                  value={cardCvv}
-                  onChangeText={setCardCvv}
-                  placeholder="CVV"
-                  placeholderTextColor="#9CA3AF"
-                  keyboardType="numeric"
-                  maxLength={3}
-                  secureTextEntry
-                />
-              </View>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={[styles.bookingSummary, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.summaryTitle, { color: colors.text }]}>Booking Summary</Text>
+            <View style={styles.summaryRow}>
+              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Parking Spot</Text>
+              <Text style={[styles.summaryValue, { color: colors.text }]}>{spot.name}</Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Vehicle Type</Text>
+              <Text style={[styles.summaryValue, { color: colors.text }]}>{vehicleType}</Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={[styles.summaryLabel, { color: colors.textSecondary }]}>Duration</Text>
+              <Text style={[styles.summaryValue, { color: colors.text }]}>{hoursNum} hours</Text>
+            </View>
+            <View style={[styles.summaryDivider, { backgroundColor: colors.border }]} />
+            <View style={styles.summaryRow}>
+              <Text style={[styles.summaryTotal, { color: colors.text }]}>Total Amount</Text>
+              <Text style={[styles.summaryTotalValue, { color: colors.success }]}>₹{amount}</Text>
             </View>
           </View>
-        )}
 
-        {selectedPayment === 'iap' && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Payment Details</Text>
-            <View style={styles.iapInfo}>
-              <Text style={styles.iapInfoText}>
-                {isPremium 
-                  ? '✓ You have Premium access! This booking is included in your subscription.'
-                  : 'Pay securely through the App Store / Play Store'}
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Vehicle Number</Text>
+            <TextInput
+              style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+              value={vehicleNumber}
+              onChangeText={setVehicleNumber}
+              placeholder="e.g., DL 01 AB 1234"
+              placeholderTextColor={colors.textTertiary}
+              autoCapitalize="characters"
+            />
+          </View>
+
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Payment Method</Text>
+            <View style={styles.paymentMethods}>
+              {paymentMethods.map((method) => {
+                const Icon = method.id === 'upi' ? Smartphone : method.id === 'card' ? CreditCard : Wallet;
+                return (
+                  <TouchableOpacity
+                    key={method.id}
+                    style={[
+                      styles.paymentMethod,
+                      selectedPayment === method.id && styles.paymentMethodActive,
+                    ]}
+                    onPress={() => setSelectedPayment(method.id)}
+                  >
+                    <View style={styles.paymentMethodLeft}>
+                      <View style={[
+                        styles.paymentMethodIcon,
+                        selectedPayment === method.id && styles.paymentMethodIconActive
+                      ]}>
+                        <Icon size={24} color={selectedPayment === method.id ? '#2563EB' : '#6B7280'} />
+                      </View>
+                      <View style={styles.paymentMethodInfo}>
+                        <Text
+                          style={[
+                            styles.paymentMethodLabel,
+                            selectedPayment === method.id &&
+                            styles.paymentMethodLabelActive,
+                          ]}
+                        >
+                          {method.label}
+                        </Text>
+                        <Text style={styles.paymentMethodDescription}>
+                          {method.description}
+                        </Text>
+                      </View>
+                    </View>
+                    {selectedPayment === method.id && (
+                      <CheckCircle2 size={20} color="#2563EB" />
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {selectedPayment === 'upi' && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>UPI Details</Text>
+              <TextInput
+                style={styles.input}
+                value={upiId}
+                onChangeText={setUpiId}
+                placeholder="Enter UPI ID (e.g., user@paytm)"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+              <Text style={styles.inputHint}>
+                Enter your UPI ID linked to your bank account
               </Text>
             </View>
-          </View>
-        )}
+          )}
 
-        {selectedPayment === 'wallet' && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Wallet Details</Text>
-            <TextInput
-              style={styles.input}
-              value={walletPhone}
-              onChangeText={(text) => setWalletPhone(text.replace(/[^0-9]/g, ''))}
-              placeholder="Enter mobile number"
-              placeholderTextColor="#9CA3AF"
-              keyboardType="phone-pad"
-              maxLength={10}
-            />
-            <Text style={styles.inputHint}>
-              Enter mobile number linked to your wallet
+          {selectedPayment === 'card' && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Card Details</Text>
+              <View style={styles.cardInputs}>
+                <TextInput
+                  style={styles.input}
+                  value={cardNumber}
+                  onChangeText={(text) => setCardNumber(formatCardNumber(text))}
+                  placeholder="1234 5678 9012 3456"
+                  placeholderTextColor="#9CA3AF"
+                  keyboardType="numeric"
+                  maxLength={19}
+                />
+                <TextInput
+                  style={styles.input}
+                  value={cardName}
+                  onChangeText={setCardName}
+                  placeholder="Cardholder Name"
+                  placeholderTextColor="#9CA3AF"
+                  autoCapitalize="words"
+                />
+                <View style={styles.cardRow}>
+                  <TextInput
+                    style={[styles.input, styles.cardInputSmall]}
+                    value={cardExpiry}
+                    onChangeText={(text) => setCardExpiry(formatExpiry(text))}
+                    placeholder="MM/YY"
+                    placeholderTextColor="#9CA3AF"
+                    keyboardType="numeric"
+                    maxLength={5}
+                  />
+                  <TextInput
+                    style={[styles.input, styles.cardInputSmall]}
+                    value={cardCvv}
+                    onChangeText={setCardCvv}
+                    placeholder="CVV"
+                    placeholderTextColor="#9CA3AF"
+                    keyboardType="numeric"
+                    maxLength={3}
+                    secureTextEntry
+                  />
+                </View>
+              </View>
+            </View>
+          )}
+
+          {selectedPayment === 'iap' && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Payment Details</Text>
+              <View style={styles.iapInfo}>
+                <Text style={styles.iapInfoText}>
+                  {isPremium
+                    ? '✓ You have Premium access! This booking is included in your subscription.'
+                    : 'Pay securely through the App Store / Play Store'}
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {selectedPayment === 'wallet' && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Wallet Details</Text>
+              <TextInput
+                style={styles.input}
+                value={walletPhone}
+                onChangeText={(text) => setWalletPhone(text.replace(/[^0-9]/g, ''))}
+                placeholder="Enter mobile number"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="phone-pad"
+                maxLength={10}
+              />
+              <Text style={styles.inputHint}>
+                Enter mobile number linked to your wallet
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.securityNote}>
+            <CreditCard size={20} color="#059669" />
+            <Text style={styles.securityNoteText}>
+              Your payment information is secure and encrypted
             </Text>
           </View>
-        )}
+        </ScrollView>
 
-        <View style={styles.securityNote}>
-          <CreditCard size={20} color="#059669" />
-          <Text style={styles.securityNoteText}>
-            Your payment information is secure and encrypted
-          </Text>
+        <View style={styles.footer}>
+          <View style={styles.footerInfo}>
+            <Text style={styles.footerLabel}>Total Amount</Text>
+            <Text style={styles.footerPrice}>₹{amount}</Text>
+          </View>
+          <TouchableOpacity
+            style={[styles.payButton, processing && styles.payButtonDisabled]}
+            onPress={handlePayment}
+            disabled={processing}
+          >
+            {processing ? (
+              <View style={styles.processingContainer}>
+                <ActivityIndicator size="small" color="#fff" />
+                <Text style={styles.payButtonText}>Processing Payment...</Text>
+              </View>
+            ) : (
+              <Text style={styles.payButtonText}>Pay ₹{amount}</Text>
+            )}
+          </TouchableOpacity>
         </View>
-      </ScrollView>
-
-      <View style={styles.footer}>
-        <View style={styles.footerInfo}>
-          <Text style={styles.footerLabel}>Total Amount</Text>
-          <Text style={styles.footerPrice}>₹{amount}</Text>
-        </View>
-        <TouchableOpacity
-          style={[styles.payButton, processing && styles.payButtonDisabled]}
-          onPress={handlePayment}
-          disabled={processing}
-        >
-          {processing ? (
-            <View style={styles.processingContainer}>
-              <ActivityIndicator size="small" color="#fff" />
-              <Text style={styles.payButtonText}>Processing Payment...</Text>
-            </View>
-          ) : (
-            <Text style={styles.payButtonText}>Pay ₹{amount}</Text>
-          )}
-        </TouchableOpacity>
-      </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }

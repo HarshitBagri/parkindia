@@ -71,6 +71,7 @@ export interface Database {
           total_amount: number;
           status: 'active' | 'completed' | 'cancelled';
           payment_status: 'paid' | 'pending' | 'failed';
+          auto_extend_enabled: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -88,12 +89,14 @@ export interface Database {
           total_amount: number;
           status?: 'active' | 'completed' | 'cancelled';
           payment_status?: 'paid' | 'pending' | 'failed';
+          auto_extend_enabled?: boolean;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           status?: 'active' | 'completed' | 'cancelled';
           payment_status?: 'paid' | 'pending' | 'failed';
+          auto_extend_enabled?: boolean;
           updated_at?: string;
         };
         Relationships: [];

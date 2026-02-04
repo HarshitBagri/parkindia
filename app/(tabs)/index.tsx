@@ -4,6 +4,7 @@ import { Search, MapPin, Bike, Car, Truck, Star, Bus, List, Map } from "lucide-r
 import * as Location from "expo-location";
 import MapView, { Marker, Callout } from "react-native-maps";
 import { useParking } from "@/contexts/ParkingContext";
+import { useTheme } from "@/contexts/ThemeContext";
 import { VehicleType } from "@/types/parking";
 import { vehicleColors } from "@/constants/colors";
 import { useState, useRef, useCallback } from "react";
@@ -17,6 +18,7 @@ const vehicleTypes: { type: VehicleType; label: string; icon: any }[] = [
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { colors, isDark } = useTheme();
   const {
     parkingSpots,
     searchQuery,
@@ -75,21 +77,21 @@ export default function HomeScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ title: 'Find Parking', headerShown: false }} />
-      
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Find Parking</Text>
-        <Text style={styles.headerSubtitle}>Secure spots across India</Text>
+
+      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Find Parking</Text>
+        <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Secure spots across India</Text>
       </View>
 
-      <View style={styles.searchContainer}>
-        <View style={styles.searchBar}>
-          <Search size={20} color="#6B7280" />
+      <View style={[styles.searchContainer, { backgroundColor: colors.surface }]}>
+        <View style={[styles.searchBar, { backgroundColor: colors.surfaceSecondary }]}>
+          <Search size={20} color={colors.textSecondary} />
           <TextInput
-            style={styles.searchInput}
+            style={[styles.searchInput, { color: colors.text }]}
             placeholder="Search by location or area"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.textTertiary}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
@@ -115,7 +117,7 @@ export default function HomeScreen() {
         )}
       </View>
 
-      <View style={styles.filterContainer}>
+      <View style={[styles.filterContainer, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <TouchableOpacity
           style={[
             styles.vehicleButton,
@@ -125,14 +127,14 @@ export default function HomeScreen() {
         >
           <View style={[
             styles.vehicleIconContainer,
-            selectedVehicleType === null && styles.vehicleIconContainerActive,
+            { backgroundColor: selectedVehicleType === null ? colors.primary : colors.surfaceSecondary },
           ]}>
-            <Text style={styles.vehicleIconText}>All</Text>
+            <Text style={[styles.vehicleIconText, { color: selectedVehicleType === null ? '#fff' : colors.textSecondary }]}>All</Text>
           </View>
           <Text
             style={[
               styles.vehicleLabel,
-              selectedVehicleType === null && styles.vehicleLabelActive,
+              { color: selectedVehicleType === null ? colors.primary : colors.textSecondary },
             ]}
           >
             All
@@ -193,7 +195,7 @@ export default function HomeScreen() {
               const availableSpots = spot.availableSpots[vehicleType];
               const pricePerHour = spot.pricePerHour[vehicleType];
               const hasAvailability = availableSpots > 0;
-              
+
               return (
                 <Marker
                   key={spot.id}
@@ -243,9 +245,9 @@ export default function HomeScreen() {
         >
           {parkingSpots.length === 0 ? (
             <View style={styles.emptyState}>
-              <MapPin size={48} color="#D1D5DB" />
-              <Text style={styles.emptyStateText}>No parking spots found</Text>
-              <Text style={styles.emptyStateSubtext}>
+              <MapPin size={48} color={colors.textTertiary} />
+              <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>No parking spots found</Text>
+              <Text style={[styles.emptyStateSubtext, { color: colors.textTertiary }]}>
                 Try adjusting your filters or search
               </Text>
             </View>
@@ -260,58 +262,58 @@ export default function HomeScreen() {
               return (
                 <TouchableOpacity
                   key={spot.id}
-                  style={styles.parkingCard}
+                  style={[styles.parkingCard, { backgroundColor: colors.surface }]}
                   onPress={() => router.push(`/parking/${spot.id}`)}
                 >
                   <View style={styles.parkingCardHeader}>
                     <View style={styles.parkingCardHeaderLeft}>
-                      <Text style={styles.parkingCardTitle}>{spot.name}</Text>
-                      <Text style={styles.parkingCardAddress}>{spot.address}</Text>
+                      <Text style={[styles.parkingCardTitle, { color: colors.text }]}>{spot.name}</Text>
+                      <Text style={[styles.parkingCardAddress, { color: colors.textSecondary }]}>{spot.address}</Text>
                     </View>
                     {distance && (
-                      <View style={styles.distanceBadge}>
-                        <Text style={styles.distanceText}>
+                      <View style={[styles.distanceBadge, { backgroundColor: colors.primaryLight }]}>
+                        <Text style={[styles.distanceText, { color: colors.primary }]}>
                           {distance.toFixed(1)} km
                         </Text>
                       </View>
                     )}
                   </View>
 
-                  <View style={styles.parkingCardStats}>
+                  <View style={[styles.parkingCardStats, { borderColor: colors.borderLight }]}>
                     <View style={styles.statItem}>
                       <View style={styles.ratingContainer}>
                         <Star size={14} color="#F59E0B" fill="#F59E0B" />
-                        <Text style={styles.ratingText}>{spot.rating}</Text>
+                        <Text style={[styles.ratingText, { color: colors.text }]}>{spot.rating}</Text>
                       </View>
                     </View>
-                    <View style={styles.statDivider} />
+                    <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
                     <View style={styles.statItem}>
-                      <Text style={styles.statValue}>₹{pricePerHour}</Text>
-                      <Text style={styles.statLabel}>/hour</Text>
+                      <Text style={[styles.statValue, { color: colors.text }]}>₹{pricePerHour}</Text>
+                      <Text style={[styles.statLabel, { color: colors.textTertiary }]}>/hour</Text>
                     </View>
-                    <View style={styles.statDivider} />
+                    <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
                     <View style={styles.statItem}>
                       <Text
                         style={[
                           styles.statValue,
-                          availableSpots === 0 && styles.statValueDanger,
+                          { color: availableSpots === 0 ? colors.error : colors.text },
                         ]}
                       >
                         {availableSpots}/{totalSpots}
                       </Text>
-                      <Text style={styles.statLabel}>available</Text>
+                      <Text style={[styles.statLabel, { color: colors.textTertiary }]}>available</Text>
                     </View>
                   </View>
 
                   <View style={styles.parkingCardFooter}>
                     {spot.features.slice(0, 3).map((feature, index) => (
-                      <View key={index} style={styles.featureBadge}>
-                        <Text style={styles.featureText}>{feature}</Text>
+                      <View key={index} style={[styles.featureBadge, { backgroundColor: colors.surfaceSecondary }]}>
+                        <Text style={[styles.featureText, { color: colors.textSecondary }]}>{feature}</Text>
                       </View>
                     ))}
                     {spot.isOpen24Hours && (
-                      <View style={[styles.featureBadge, styles.featureBadgeOpen]}>
-                        <Text style={styles.featureTextOpen}>24/7</Text>
+                      <View style={[styles.featureBadge, { backgroundColor: colors.successLight }]}>
+                        <Text style={[styles.featureTextOpen, { color: colors.success }]}>24/7</Text>
                       </View>
                     )}
                   </View>

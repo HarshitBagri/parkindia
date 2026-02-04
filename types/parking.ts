@@ -62,4 +62,5 @@ export interface Booking {
   status: 'active' | 'completed' | 'cancelled';
   paymentStatus: 'paid' | 'pending' | 'failed';
   paymentDetails?: PaymentDetails;
+  autoExtendEnabled?: boolean; // If true, 2x rate on extension. If false and overstay, 5x fine.
 }

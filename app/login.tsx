@@ -1,15 +1,17 @@
-import { StyleSheet, Text, View, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator } from 'react-native';
+import { StyleSheet, Text, View, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
-import { User, Phone, Mail, ArrowLeft, ChevronRight, Shield, Lock } from 'lucide-react-native';
+import { User, Phone, Mail, ArrowLeft, ChevronRight, Shield, Lock, Eye, EyeOff } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import * as AppleAuthentication from 'expo-apple-authentication';
 
 type AuthStep = 'method' | 'phone' | 'email-signin' | 'email-signup' | 'otp' | 'profile';
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
   const { signUpWithPhone, signUpWithEmail, signInWithEmail, verifyOtp, login, signInWithApple } = useAuth();
   const [step, setStep] = useState<AuthStep>('method');
   const [phone, setPhone] = useState('');
@@ -20,8 +22,10 @@ export default function LoginScreen() {
   const [name, setName] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isAppleAvailable, setIsAppleAvailable] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<{ phone?: string; email?: string; password?: string; confirmPassword?: string; otp?: string; name?: string }>({});
-  
+
   const otpInputRefs = useRef<(TextInput | null)[]>([]);
 
   useEffect(() => {
@@ -59,9 +63,9 @@ export default function LoginScreen() {
     setErrors({});
 
     const { error } = await signInWithEmail(email, password);
-    
+
     setIsLoading(false);
-    
+
     if (error) {
       setErrors({ email: error });
     } else {
@@ -89,13 +93,27 @@ export default function LoginScreen() {
     setErrors({});
 
     const { error } = await signUpWithEmail(email, password);
-    
+
     setIsLoading(false);
-    
+
     if (error) {
       setErrors({ email: error });
     } else {
-      setStep('profile');
+      // Show confirmation message
+      Alert.alert(
+        'Check Your Email',
+        'We sent a confirmation link to ' + email + '. Please click the link to verify your account before signing in.',
+        [
+          {
+            text: 'OK',
+            onPress: () => {
+              setStep('email-signin');
+              setPassword('');
+              setConfirmPassword('');
+            }
+          }
+        ]
+      );
     }
   };
 
@@ -109,9 +127,9 @@ export default function LoginScreen() {
     setErrors({});
 
     const { error } = await signUpWithPhone(phone);
-    
+
     setIsLoading(false);
-    
+
     if (error) {
       setErrors({ phone: error });
     } else {
@@ -123,11 +141,11 @@ export default function LoginScreen() {
     if (value.length > 1) {
       value = value[value.length - 1];
     }
-    
+
     const newOtp = [...otp];
     newOtp[index] = value;
     setOtp(newOtp);
-    
+
     if (errors.otp) {
       setErrors({ ...errors, otp: undefined });
     }
@@ -154,9 +172,9 @@ export default function LoginScreen() {
     setErrors({});
 
     const { error, isNewUser } = await verifyOtp(phone, otpString);
-    
+
     setIsLoading(false);
-    
+
     if (error) {
       setErrors({ otp: error });
     } else if (isNewUser) {
@@ -200,50 +218,50 @@ export default function LoginScreen() {
   const renderMethodStep = () => (
     <>
       <View style={styles.headerContainer}>
-        <Text style={styles.title}>Welcome to ParkEasy!</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: colors.text }]}>Welcome to ParkEasy!</Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           Choose your preferred sign-in method
         </Text>
       </View>
 
       <View style={styles.methodContainer}>
         <TouchableOpacity
-          style={styles.methodButton}
+          style={[styles.methodButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
           onPress={() => setStep('email-signin')}
           activeOpacity={0.7}
         >
-          <View style={styles.methodIconContainer}>
-            <Mail size={24} color="#1E3A5F" />
+          <View style={[styles.methodIconContainer, { backgroundColor: colors.primaryLight }]}>
+            <Mail size={24} color={colors.primary} />
           </View>
           <View style={styles.methodContent}>
-            <Text style={styles.methodTitle}>Email</Text>
-            <Text style={styles.methodDescription}>Sign in with email and password</Text>
+            <Text style={[styles.methodTitle, { color: colors.text }]}>Email</Text>
+            <Text style={[styles.methodDescription, { color: colors.textSecondary }]}>Sign in with email and password</Text>
           </View>
-          <ChevronRight size={20} color="#94A3B8" />
+          <ChevronRight size={20} color={colors.textTertiary} />
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.methodButton}
+          style={[styles.methodButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
           onPress={() => setStep('phone')}
           activeOpacity={0.7}
         >
-          <View style={styles.methodIconContainer}>
-            <Phone size={24} color="#1E3A5F" />
+          <View style={[styles.methodIconContainer, { backgroundColor: colors.primaryLight }]}>
+            <Phone size={24} color={colors.primary} />
           </View>
           <View style={styles.methodContent}>
-            <Text style={styles.methodTitle}>Phone</Text>
-            <Text style={styles.methodDescription}>Verify with OTP on your mobile</Text>
+            <Text style={[styles.methodTitle, { color: colors.text }]}>Phone</Text>
+            <Text style={[styles.methodDescription, { color: colors.textSecondary }]}>Verify with OTP on your mobile</Text>
           </View>
-          <ChevronRight size={20} color="#94A3B8" />
+          <ChevronRight size={20} color={colors.textTertiary} />
         </TouchableOpacity>
       </View>
 
       {isAppleAvailable && (
         <>
           <View style={styles.divider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
-            <View style={styles.dividerLine} />
+            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+            <Text style={[styles.dividerText, { color: colors.textTertiary }]}>or</Text>
+            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
           </View>
 
           {Platform.OS === 'ios' ? (
@@ -277,21 +295,21 @@ export default function LoginScreen() {
   const renderEmailSignInStep = () => (
     <>
       <View style={styles.headerContainer}>
-        <Text style={styles.title}>Sign In</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: colors.text }]}>Sign In</Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           Enter your email and password to continue
         </Text>
       </View>
 
       <View style={styles.formContainer}>
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Email</Text>
-          <View style={[styles.inputContainer, errors.email && styles.inputError]}>
-            <Mail size={20} color="#6B7280" />
+          <Text style={[styles.inputLabel, { color: colors.text }]}>Email</Text>
+          <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderColor: colors.border }, errors.email && styles.inputError]}>
+            <Mail size={20} color={colors.textSecondary} />
             <TextInput
-              style={styles.input}
+              style={[styles.input, { color: colors.text }]}
               placeholder="your@email.com"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textTertiary}
               value={email}
               onChangeText={(text) => {
                 setEmail(text);
@@ -306,21 +324,24 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Password</Text>
-          <View style={[styles.inputContainer, errors.password && styles.inputError]}>
-            <Lock size={20} color="#6B7280" />
+          <Text style={[styles.inputLabel, { color: colors.text }]}>Password</Text>
+          <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderColor: colors.border }, errors.password && styles.inputError]}>
+            <Lock size={20} color={colors.textSecondary} />
             <TextInput
-              style={styles.input}
+              style={[styles.input, { color: colors.text }]}
               placeholder="Enter your password"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textTertiary}
               value={password}
               onChangeText={(text) => {
                 setPassword(text);
                 if (errors.password) setErrors({ ...errors, password: undefined });
               }}
-              secureTextEntry
+              secureTextEntry={!showPassword}
               editable={!isLoading}
             />
+            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+              {showPassword ? <EyeOff size={20} color={colors.textSecondary} /> : <Eye size={20} color={colors.textSecondary} />}
+            </TouchableOpacity>
           </View>
           {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
         </View>
@@ -333,7 +354,7 @@ export default function LoginScreen() {
           setErrors({});
         }}
       >
-        <Text style={styles.linkText}>Don&apos;t have an account? Sign up</Text>
+        <Text style={[styles.linkText, { color: colors.primary }]}>Don&apos;t have an account? Sign up</Text>
       </TouchableOpacity>
     </>
   );
@@ -341,21 +362,21 @@ export default function LoginScreen() {
   const renderEmailSignUpStep = () => (
     <>
       <View style={styles.headerContainer}>
-        <Text style={styles.title}>Create Account</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: colors.text }]}>Create Account</Text>
+        <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
           Sign up with your email to get started
         </Text>
       </View>
 
       <View style={styles.formContainer}>
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Email</Text>
-          <View style={[styles.inputContainer, errors.email && styles.inputError]}>
-            <Mail size={20} color="#6B7280" />
+          <Text style={[styles.inputLabel, { color: colors.text }]}>Email</Text>
+          <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderColor: colors.border }, errors.email && styles.inputError]}>
+            <Mail size={20} color={colors.textSecondary} />
             <TextInput
-              style={styles.input}
+              style={[styles.input, { color: colors.text }]}
               placeholder="your@email.com"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textTertiary}
               value={email}
               onChangeText={(text) => {
                 setEmail(text);
@@ -370,41 +391,47 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Password</Text>
-          <View style={[styles.inputContainer, errors.password && styles.inputError]}>
-            <Lock size={20} color="#6B7280" />
+          <Text style={[styles.inputLabel, { color: colors.text }]}>Password</Text>
+          <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderColor: colors.border }, errors.password && styles.inputError]}>
+            <Lock size={20} color={colors.textSecondary} />
             <TextInput
-              style={styles.input}
+              style={[styles.input, { color: colors.text }]}
               placeholder="At least 6 characters"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textTertiary}
               value={password}
               onChangeText={(text) => {
                 setPassword(text);
                 if (errors.password) setErrors({ ...errors, password: undefined });
               }}
-              secureTextEntry
+              secureTextEntry={!showPassword}
               editable={!isLoading}
             />
+            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+              {showPassword ? <EyeOff size={20} color={colors.textSecondary} /> : <Eye size={20} color={colors.textSecondary} />}
+            </TouchableOpacity>
           </View>
           {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Confirm Password</Text>
-          <View style={[styles.inputContainer, errors.confirmPassword && styles.inputError]}>
-            <Lock size={20} color="#6B7280" />
+          <Text style={[styles.inputLabel, { color: colors.text }]}>Confirm Password</Text>
+          <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderColor: colors.border }, errors.confirmPassword && styles.inputError]}>
+            <Lock size={20} color={colors.textSecondary} />
             <TextInput
-              style={styles.input}
+              style={[styles.input, { color: colors.text }]}
               placeholder="Re-enter your password"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={colors.textTertiary}
               value={confirmPassword}
               onChangeText={(text) => {
                 setConfirmPassword(text);
                 if (errors.confirmPassword) setErrors({ ...errors, confirmPassword: undefined });
               }}
-              secureTextEntry
+              secureTextEntry={!showConfirmPassword}
               editable={!isLoading}
             />
+            <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+              {showConfirmPassword ? <EyeOff size={20} color={colors.textSecondary} /> : <Eye size={20} color={colors.textSecondary} />}
+            </TouchableOpacity>
           </View>
           {errors.confirmPassword && <Text style={styles.errorText}>{errors.confirmPassword}</Text>}
         </View>
@@ -487,7 +514,7 @@ export default function LoginScreen() {
       </View>
       {errors.otp && <Text style={styles.otpErrorText}>{errors.otp}</Text>}
 
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.resendButton}
         onPress={handleSendOtp}
         disabled={isLoading}
@@ -601,9 +628,9 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
-      
+
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
@@ -633,7 +660,7 @@ export default function LoginScreen() {
               }
             }}
           >
-            <ArrowLeft size={24} color="#1E3A5F" />
+            <ArrowLeft size={24} color={colors.text} />
           </TouchableOpacity>
 
           {step === 'method' && renderMethodStep()}

@@ -7,12 +7,14 @@ import {
   TextInput,
   Alert,
   Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { MapPin, Star, Clock, Shield, ArrowLeft } from 'lucide-react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { useState } from 'react';
 import { useParking } from '@/contexts/ParkingContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { parkingSpots } from '@/mocks/parkingSpots';
 import { VehicleType } from '@/types/parking';
 
@@ -26,6 +28,7 @@ const vehicleTypeLabels: Record<VehicleType, string> = {
 export default function ParkingDetailScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
+  const { colors } = useTheme();
   const { selectedVehicleType } = useParking();
   const [selectedType, setSelectedType] = useState<VehicleType>(
     selectedVehicleType || 'car'
@@ -36,8 +39,8 @@ export default function ParkingDetailScreen() {
 
   if (!spot) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.errorText}>Parking spot not found</Text>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <Text style={[styles.errorText, { color: colors.error }]}>Parking spot not found</Text>
       </View>
     );
   }
@@ -69,161 +72,168 @@ export default function ParkingDetailScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <TouchableOpacity
           style={styles.backButton}
           onPress={() => router.back()}
         >
-          <ArrowLeft size={24} color="#111827" />
+          <ArrowLeft size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Parking Details</Text>
+        <Text style={[styles.headerTitle, { color: colors.text }]}>Parking Details</Text>
         <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView
-        style={styles.scrollView}
-        showsVerticalScrollIndicator={false}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
-        {Platform.OS !== 'web' ? (
-          <MapView
-            style={styles.map}
-            initialRegion={{
-              latitude: spot.latitude,
-              longitude: spot.longitude,
-              latitudeDelta: 0.01,
-              longitudeDelta: 0.01,
-            }}
-          >
-            <Marker
-              coordinate={{
+        <ScrollView
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {Platform.OS !== 'web' ? (
+            <MapView
+              style={styles.map}
+              initialRegion={{
                 latitude: spot.latitude,
                 longitude: spot.longitude,
+                latitudeDelta: 0.01,
+                longitudeDelta: 0.01,
               }}
-              title={spot.name}
-            />
-          </MapView>
-        ) : (
-          <View style={styles.mapPlaceholder}>
-            <MapPin size={48} color="#9CA3AF" />
-            <Text style={styles.mapPlaceholderText}>Map View</Text>
-          </View>
-        )}
-
-        <View style={styles.content}>
-          <View style={styles.titleSection}>
-            <View style={styles.titleLeft}>
-              <Text style={styles.title}>{spot.name}</Text>
-              <View style={styles.ratingRow}>
-                <Star size={16} color="#F59E0B" fill="#F59E0B" />
-                <Text style={styles.ratingText}>{spot.rating}</Text>
-              </View>
+            >
+              <Marker
+                coordinate={{
+                  latitude: spot.latitude,
+                  longitude: spot.longitude,
+                }}
+                title={spot.name}
+              />
+            </MapView>
+          ) : (
+            <View style={styles.mapPlaceholder}>
+              <MapPin size={48} color="#9CA3AF" />
+              <Text style={styles.mapPlaceholderText}>Map View</Text>
             </View>
-            {spot.isOpen24Hours && (
-              <View style={styles.openBadge}>
-                <Clock size={14} color="#059669" />
-                <Text style={styles.openBadgeText}>24/7</Text>
-              </View>
-            )}
-          </View>
+          )}
 
-          <View style={styles.addressSection}>
-            <MapPin size={18} color="#6B7280" />
-            <Text style={styles.addressText}>{spot.address}</Text>
-          </View>
-
-          <View style={styles.featuresSection}>
-            <Text style={styles.sectionTitle}>Features</Text>
-            <View style={styles.featuresGrid}>
-              {spot.features.map((feature, index) => (
-                <View key={index} style={styles.featureItem}>
-                  <Shield size={16} color="#2563EB" />
-                  <Text style={styles.featureText}>{feature}</Text>
+          <View style={styles.content}>
+            <View style={styles.titleSection}>
+              <View style={styles.titleLeft}>
+                <Text style={styles.title}>{spot.name}</Text>
+                <View style={styles.ratingRow}>
+                  <Star size={16} color="#F59E0B" fill="#F59E0B" />
+                  <Text style={styles.ratingText}>{spot.rating}</Text>
                 </View>
-              ))}
+              </View>
+              {spot.isOpen24Hours && (
+                <View style={styles.openBadge}>
+                  <Clock size={14} color="#059669" />
+                  <Text style={styles.openBadgeText}>24/7</Text>
+                </View>
+              )}
             </View>
-          </View>
 
-          <View style={styles.vehicleTypeSection}>
-            <Text style={styles.sectionTitle}>Select Vehicle Type</Text>
-            <View style={styles.vehicleTypeGrid}>
-              {(Object.keys(spot.pricePerHour) as VehicleType[])
-                .filter((type) => spot.vehicleTypes.includes(type))
-                .map((type) => {
-                  const isSelected = selectedType === type;
-                  const available = spot.availableSpots[type];
-                  const price = spot.pricePerHour[type];
+            <View style={styles.addressSection}>
+              <MapPin size={18} color="#6B7280" />
+              <Text style={styles.addressText}>{spot.address}</Text>
+            </View>
 
-                  return (
-                    <TouchableOpacity
-                      key={type}
-                      style={[
-                        styles.vehicleTypeCard,
-                        isSelected && styles.vehicleTypeCardActive,
-                      ]}
-                      onPress={() => setSelectedType(type)}
-                    >
-                      <Text
+            <View style={styles.featuresSection}>
+              <Text style={styles.sectionTitle}>Features</Text>
+              <View style={styles.featuresGrid}>
+                {spot.features.map((feature, index) => (
+                  <View key={index} style={styles.featureItem}>
+                    <Shield size={16} color="#2563EB" />
+                    <Text style={styles.featureText}>{feature}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.vehicleTypeSection}>
+              <Text style={styles.sectionTitle}>Select Vehicle Type</Text>
+              <View style={styles.vehicleTypeGrid}>
+                {(Object.keys(spot.pricePerHour) as VehicleType[])
+                  .filter((type) => spot.vehicleTypes.includes(type))
+                  .map((type) => {
+                    const isSelected = selectedType === type;
+                    const available = spot.availableSpots[type];
+                    const price = spot.pricePerHour[type];
+
+                    return (
+                      <TouchableOpacity
+                        key={type}
                         style={[
-                          styles.vehicleTypeLabel,
-                          isSelected && styles.vehicleTypeLabelActive,
+                          styles.vehicleTypeCard,
+                          isSelected && styles.vehicleTypeCardActive,
                         ]}
+                        onPress={() => setSelectedType(type)}
                       >
-                        {vehicleTypeLabels[type]}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.vehicleTypePrice,
-                          isSelected && styles.vehicleTypePriceActive,
-                        ]}
-                      >
-                        ₹{price}/hr
-                      </Text>
-                      <Text
-                        style={[
-                          styles.vehicleTypeAvailable,
-                          available === 0 && styles.vehicleTypeUnavailable,
-                        ]}
-                      >
-                        {available} available
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                        <Text
+                          style={[
+                            styles.vehicleTypeLabel,
+                            isSelected && styles.vehicleTypeLabelActive,
+                          ]}
+                        >
+                          {vehicleTypeLabels[type]}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.vehicleTypePrice,
+                            isSelected && styles.vehicleTypePriceActive,
+                          ]}
+                        >
+                          ₹{price}/hr
+                        </Text>
+                        <Text
+                          style={[
+                            styles.vehicleTypeAvailable,
+                            available === 0 && styles.vehicleTypeUnavailable,
+                          ]}
+                        >
+                          {available} available
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+              </View>
             </View>
-          </View>
 
-          <View style={styles.durationSection}>
-            <Text style={styles.sectionTitle}>Duration (Hours)</Text>
-            <TextInput
-              style={styles.durationInput}
-              value={hours}
-              onChangeText={setHours}
-              keyboardType="numeric"
-              placeholder="Enter hours"
-              placeholderTextColor="#9CA3AF"
-            />
-          </View>
+            <View style={styles.durationSection}>
+              <Text style={styles.sectionTitle}>Duration (Hours)</Text>
+              <TextInput
+                style={styles.durationInput}
+                value={hours}
+                onChangeText={setHours}
+                keyboardType="numeric"
+                placeholder="Enter hours"
+                placeholderTextColor="#9CA3AF"
+              />
+            </View>
 
-          <View style={styles.summarySection}>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Price per hour</Text>
-              <Text style={styles.summaryValue}>₹{pricePerHour}</Text>
-            </View>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Duration</Text>
-              <Text style={styles.summaryValue}>{hoursNum} hours</Text>
-            </View>
-            <View style={styles.summaryDivider} />
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryTotal}>Total Amount</Text>
-              <Text style={styles.summaryTotalValue}>₹{totalAmount}</Text>
+            <View style={styles.summarySection}>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Price per hour</Text>
+                <Text style={styles.summaryValue}>₹{pricePerHour}</Text>
+              </View>
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Duration</Text>
+                <Text style={styles.summaryValue}>{hoursNum} hours</Text>
+              </View>
+              <View style={styles.summaryDivider} />
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryTotal}>Total Amount</Text>
+                <Text style={styles.summaryTotalValue}>₹{totalAmount}</Text>
+              </View>
             </View>
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <View style={styles.footer}>
         <View style={styles.footerInfo}>

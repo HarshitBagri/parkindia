@@ -1,6 +1,7 @@
 import createContextHook from '@nkzw/create-context-hook';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, useMemo } from 'react';
+import { Alert } from 'react-native';
 import { Booking, VehicleType } from '@/types/parking';
 import { parkingSpots } from '@/mocks/parkingSpots';
 import { supabase } from '@/lib/supabase';
@@ -51,6 +52,7 @@ export const [ParkingProvider, useParking] = createContextHook(() => {
         totalAmount: booking.total_amount,
         status: booking.status as 'active' | 'completed' | 'cancelled',
         paymentStatus: booking.payment_status as 'paid' | 'pending' | 'failed',
+        autoExtendEnabled: booking.auto_extend_enabled ?? false,
       }));
     },
     enabled: !!session?.user?.id,
@@ -80,6 +82,7 @@ export const [ParkingProvider, useParking] = createContextHook(() => {
           total_amount: booking.totalAmount,
           status: booking.status,
           payment_status: booking.paymentStatus,
+          auto_extend_enabled: booking.autoExtendEnabled ?? false,
         })
         .select()
         .single();
@@ -136,6 +139,68 @@ export const [ParkingProvider, useParking] = createContextHook(() => {
 
   const cancelBooking = (bookingId: string) => {
     cancelBookingMutation.mutate(bookingId);
+  };
+
+  const toggleAutoExtendMutation = useMutation({
+    mutationFn: async ({ bookingId, enabled }: { bookingId: string; enabled: boolean }) => {
+      if (!session?.user?.id) {
+        console.log('No session, cannot update auto-extend in Supabase');
+        return;
+      }
+
+      console.log('Updating auto-extend for booking:', bookingId, 'to', enabled);
+      const { error } = await supabase
+        .from('bookings')
+        .update({
+          auto_extend_enabled: enabled,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', bookingId)
+        .eq('user_id', session.user.id);
+
+      if (error) {
+        console.error('Error updating auto-extend:', error);
+        throw error;
+      }
+
+      console.log('Auto-extend updated for booking:', bookingId);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['bookings', session?.user?.id] });
+    },
+  });
+
+  const toggleAutoExtend = (bookingId: string, currentValue: boolean) => {
+    const newValue = !currentValue;
+
+    if (newValue) {
+      // Enabling auto-extend - show warning about 2x charges
+      Alert.alert(
+        'Enable Auto-Extend?',
+        'If your parking time expires and auto-extend is enabled, your parking will be extended automatically at 2x the normal rate.\n\nNote: If auto-extend is OFF and you overstay, you will be liable for a fine of 5x the parking charges.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Enable',
+            onPress: () => toggleAutoExtendMutation.mutate({ bookingId, enabled: true })
+          },
+        ]
+      );
+    } else {
+      // Disabling auto-extend - show warning about 5x fine
+      Alert.alert(
+        'Disable Auto-Extend?',
+        'Warning: If you disable auto-extend and overstay your parking time, you will be liable for a fine of 5x the parking charges.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Disable',
+            style: 'destructive',
+            onPress: () => toggleAutoExtendMutation.mutate({ bookingId, enabled: false })
+          },
+        ]
+      );
+    }
   };
 
   const filteredParkingSpots = useMemo(() => {
@@ -200,6 +265,7 @@ export const [ParkingProvider, useParking] = createContextHook(() => {
     setUserLocation,
     createBooking,
     cancelBooking,
+    toggleAutoExtend,
     isLoading: bookingsQuery.isLoading,
   };
 });
@@ -216,9 +282,9 @@ function calculateDistance(
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+    Math.cos((lat2 * Math.PI) / 180) *
+    Math.sin(dLon / 2) *
+    Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }

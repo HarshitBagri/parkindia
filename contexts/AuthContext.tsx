@@ -1,6 +1,7 @@
 import createContextHook from '@nkzw/create-context-hook';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
+import { Alert } from 'react-native';
 import { VehicleType } from '@/types/parking';
 import { supabase } from '@/lib/supabase';
 import { Session } from '@supabase/supabase-js';
@@ -31,7 +32,7 @@ const INDIAN_STATE_CODES = [
 
 export function validateIndianVehicleNumber(number: string): { isValid: boolean; formatted: string; isBH?: boolean } {
   const cleaned = number.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  
+
   const bhMatch = cleaned.match(/^(\d{2})(BH)(\d{4})([A-Z]{2})$/);
   if (bhMatch) {
     const year = bhMatch[1];
@@ -40,7 +41,7 @@ export function validateIndianVehicleNumber(number: string): { isValid: boolean;
     const formatted = `${year}-BH-${uniqueNumber}-${series}`;
     return { isValid: true, formatted, isBH: true };
   }
-  
+
   if (cleaned.length < 8 || cleaned.length > 11) {
     return { isValid: false, formatted: number };
   }
@@ -52,7 +53,7 @@ export function validateIndianVehicleNumber(number: string): { isValid: boolean;
 
   let districtCode = '';
   let remaining = '';
-  
+
   const alphaNumericDistrict = cleaned.substring(2, 4);
   if (/^\d[A-Z]$/.test(alphaNumericDistrict)) {
     districtCode = alphaNumericDistrict;
@@ -71,7 +72,7 @@ export function validateIndianVehicleNumber(number: string): { isValid: boolean;
   }
 
   const seriesMatch = remaining.match(/^([A-Z]{1,3})(\d{1,4})$/);
-  
+
   if (!seriesMatch) {
     return { isValid: false, formatted: number };
   }
@@ -80,13 +81,13 @@ export function validateIndianVehicleNumber(number: string): { isValid: boolean;
   const uniqueNumber = seriesMatch[2];
 
   const formatted = `${stateCode}-${districtCode}-${series}-${uniqueNumber.padStart(4, '0')}`;
-  
+
   return { isValid: true, formatted };
 }
 
 export function detectVehicleType(vehicleNumber: string): VehicleType {
   const cleaned = vehicleNumber.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  
+
   if (cleaned.length < 8) {
     return 'car';
   }
@@ -97,7 +98,7 @@ export function detectVehicleType(vehicleNumber: string): VehicleType {
     const bhBikePatterns = ['AA', 'AB', 'EA', 'EB', 'EC', 'ED', 'SA', 'SB'];
     const bhAutoPatterns = ['AT', 'AU', 'RA', 'RB', 'TA', 'TB'];
     const bhVanPatterns = ['VA', 'VB', 'GA', 'GB'];
-    
+
     if (bhBikePatterns.includes(series)) return 'bike';
     if (bhAutoPatterns.includes(series)) return 'auto';
     if (bhVanPatterns.includes(series)) return 'van';
@@ -106,7 +107,7 @@ export function detectVehicleType(vehicleNumber: string): VehicleType {
 
   let remaining = '';
   const potentialDistrict = cleaned.substring(2, 4);
-  
+
   if (/^\d[A-Z]$/.test(potentialDistrict)) {
     remaining = cleaned.substring(4);
   } else if (/^\d{2}$/.test(potentialDistrict)) {
@@ -116,15 +117,15 @@ export function detectVehicleType(vehicleNumber: string): VehicleType {
   } else {
     return 'car';
   }
-  
+
   const seriesMatch = remaining.match(/^([A-Z]{1,3})(\d{1,4})$/);
-  
+
   if (!seriesMatch) {
     return 'car';
   }
 
   const series = seriesMatch[1];
-  
+
   const carPatterns = [
     'A', 'AA', 'AB', 'AC', 'AD', 'AE', 'AF', 'AG', 'AH', 'AI', 'AJ', 'AK', 'AL', 'AM', 'AN', 'AO', 'AP', 'AQ', 'AR', 'AS',
     'B', 'BA', 'BB', 'BC', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BK', 'BL', 'BM', 'BN', 'BO', 'BP', 'BQ', 'BR', 'BS', 'BT', 'BU', 'BV', 'BW', 'BX', 'BY', 'BZ',
@@ -143,31 +144,31 @@ export function detectVehicleType(vehicleNumber: string): VehicleType {
     'Y', 'YA', 'YB', 'YC', 'YD', 'YE', 'YF', 'YG', 'YH', 'YI', 'YJ', 'YK', 'YL', 'YM', 'YN', 'YO', 'YP', 'YQ', 'YR', 'YS', 'YT', 'YU', 'YV', 'YW', 'YX', 'YY', 'YZ',
     'Z', 'ZA', 'ZB', 'ZC', 'ZD', 'ZE', 'ZF', 'ZG', 'ZH', 'ZI', 'ZJ', 'ZK', 'ZL', 'ZM', 'ZN', 'ZO', 'ZP', 'ZQ', 'ZR', 'ZS', 'ZT', 'ZU', 'ZV', 'ZW', 'ZX', 'ZY', 'ZZ'
   ];
-  
+
   const bikePatterns = [
     'E', 'EA', 'EB', 'EC', 'ED', 'EE', 'EF', 'EG', 'EH', 'EI', 'EJ', 'EK', 'EL', 'EM', 'EN', 'EO', 'EP', 'EQ', 'ER', 'ES', 'ET', 'EU', 'EV', 'EW', 'EX', 'EY', 'EZ',
     'S', 'SA', 'SB', 'SC', 'SD', 'SE', 'SF', 'SG', 'SH', 'SI', 'SJ', 'SK', 'SL', 'SM', 'SN', 'SO', 'SP', 'SQ', 'SR', 'SS', 'ST', 'SU', 'SV', 'SW', 'SX', 'SY', 'SZ',
     'M', 'MA', 'MB', 'MC', 'MD', 'ME', 'MF', 'MG', 'MH', 'MI', 'MJ', 'MK', 'ML', 'MM', 'MN', 'MO', 'MP', 'MQ', 'MR', 'MS', 'MT', 'MU', 'MV', 'MW', 'MX', 'MY', 'MZ'
   ];
-  
+
   const autoPatterns = ['AT', 'AU', 'AX', 'R', 'RA', 'RB', 'T', 'TA', 'TB'];
   const vanPatterns = ['V', 'VA', 'VB', 'G', 'GA', 'GB', 'GC', 'GD', 'P', 'PA', 'PB', 'PC', 'PD', 'PE', 'PF', 'PG', 'PH', 'PI', 'PJ', 'PK', 'PL', 'PM', 'PN', 'PO', 'PP', 'PQ', 'PR', 'PS', 'PT', 'PU', 'PV', 'PW', 'PX', 'PY', 'PZ'];
-  
+
   if (carPatterns.includes(series)) {
     console.log('Detected as car - series:', series);
     return 'car';
   }
-  
+
   if (bikePatterns.includes(series)) {
     console.log('Detected as bike - series:', series);
     return 'bike';
   }
-  
+
   if (autoPatterns.includes(series)) {
     console.log('Detected as auto - series:', series);
     return 'auto';
   }
-  
+
   if (vanPatterns.includes(series)) {
     console.log('Detected as van - series:', series);
     return 'van';
@@ -213,7 +214,7 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
   const fetchUserProfile = async (userId: string) => {
     try {
       console.log('Fetching user profile for:', userId);
-      
+
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('*')
@@ -250,6 +251,20 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
           vehicles: userVehicles,
         });
         setIsAuthenticated(true);
+      } else {
+        // No profile yet - create basic user from session
+        // This happens when user signs up with email but hasn't completed profile
+        const { data: { session } } = await supabase.auth.getSession();
+        const sessionEmail = session?.user?.email;
+
+        setUser({
+          id: userId,
+          name: sessionEmail?.split('@')[0] || 'User',
+          phone: '',
+          email: sessionEmail,
+          vehicles: [],
+        });
+        setIsAuthenticated(true);
       }
       setIsLoading(false);
     } catch (error) {
@@ -264,12 +279,12 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         email,
         password,
       });
-      
+
       if (error) {
         console.error('Email sign up error:', error);
         return { error: error.message };
       }
-      
+
       return { error: null };
     } catch (error: any) {
       console.error('Email sign up exception:', error);
@@ -283,7 +298,7 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         email,
         password,
       });
-      
+
       if (error) {
         console.error('Email sign in error:', error);
         if (error.message.includes('Email not confirmed')) {
@@ -291,7 +306,7 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         }
         return { error: error.message };
       }
-      
+
       return { error: null };
     } catch (error: any) {
       console.error('Email sign in exception:', error);
@@ -304,12 +319,12 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
       const { error } = await supabase.auth.signInWithOtp({
         phone: `+91${phone}`,
       });
-      
+
       if (error) {
         console.error('Sign up error:', error);
         return { error: error.message };
       }
-      
+
       return { error: null };
     } catch (error: any) {
       console.error('Sign up exception:', error);
@@ -324,7 +339,7 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         token: otp,
         type: 'sms',
       });
-      
+
       if (error) {
         console.error('OTP verification error:', error);
         return { error: error.message };
@@ -336,10 +351,10 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
           .select('id')
           .eq('id', data.user.id)
           .single();
-        
+
         return { error: null, isNewUser: !existingProfile };
       }
-      
+
       return { error: null, isNewUser: true };
     } catch (error: any) {
       console.error('OTP verification exception:', error);
@@ -385,45 +400,58 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     };
     setUser(newUser);
     setIsAuthenticated(true);
-    
+
     if (session?.user) {
       createProfile(name, phone, email);
     }
-    
+
     return newUser;
   };
 
-  const addVehicle = async (vehicleNumber: string, vehicleType: VehicleType) => {
+  const insertVehicleToSupabase = async (vehicleNumber: string, vehicleType: VehicleType): Promise<{ success: boolean; id?: string; error?: string }> => {
+    if (!session?.user?.id || !user) {
+      return { success: false, error: 'Not logged in' };
+    }
+
+    try {
+      console.log('Adding vehicle to Supabase for user:', session.user.id);
+      const { data, error } = await supabase
+        .from('vehicles')
+        .insert({
+          user_id: session.user.id,
+          vehicle_number: vehicleNumber,
+          vehicle_type: vehicleType,
+          is_default: user.vehicles.length === 0,
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('Error adding vehicle to Supabase:', error);
+        return { success: false, error: error.message };
+      }
+
+      if (data) {
+        console.log('Vehicle added successfully:', (data as Vehicle).id);
+        return { success: true, id: (data as Vehicle).id };
+      }
+
+      return { success: false, error: 'Unknown error' };
+    } catch (error: any) {
+      console.error('Exception adding vehicle:', error);
+      return { success: false, error: error?.message || 'Unknown error' };
+    }
+  };
+
+  const addVehicleToLocalState = (vehicleNumber: string, vehicleType: VehicleType, vehicleId?: string) => {
     if (!user) return;
 
     const newVehicle: UserVehicle = {
+      id: vehicleId,
       vehicleNumber,
       vehicleType,
       isDefault: user.vehicles.length === 0,
     };
-
-    if (session?.user) {
-      try {
-        const { data, error } = await supabase
-          .from('vehicles')
-          .insert({
-            user_id: session.user.id,
-            vehicle_number: vehicleNumber,
-            vehicle_type: vehicleType,
-            is_default: user.vehicles.length === 0,
-          })
-          .select()
-          .single();
-
-        if (error) {
-          console.error('Error adding vehicle to Supabase:', error);
-        } else if (data) {
-          newVehicle.id = (data as Vehicle).id;
-        }
-      } catch (error) {
-        console.error('Exception adding vehicle:', error);
-      }
-    }
 
     const updatedUser = {
       ...user,
@@ -431,6 +459,73 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     };
 
     setUser(updatedUser);
+    Alert.alert('Success', 'Vehicle added successfully!');
+  };
+
+  const addVehicle = async (vehicleNumber: string, vehicleType: VehicleType) => {
+    if (!user) {
+      Alert.alert('Error', 'Please log in first to add a vehicle.');
+      return;
+    }
+
+    if (!session?.user) {
+      // No session, just add locally
+      addVehicleToLocalState(vehicleNumber, vehicleType);
+      return;
+    }
+
+    // Check if vehicle already exists for another user
+    try {
+      const { data: existingVehicles, error: checkError } = await supabase
+        .from('vehicles')
+        .select('user_id')
+        .eq('vehicle_number', vehicleNumber);
+
+      if (checkError) {
+        console.error('Error checking existing vehicle:', checkError);
+      }
+
+      // Check if vehicle exists but not for current user
+      const otherUserHasVehicle = existingVehicles?.some(
+        (v) => v.user_id !== session.user.id
+      );
+
+      if (otherUserHasVehicle) {
+        // Show confirmation popup
+        Alert.alert(
+          'Vehicle Already Registered',
+          'This vehicle number is already registered by another user. Would you still like to add it to your account?',
+          [
+            {
+              text: 'Cancel',
+              style: 'cancel',
+            },
+            {
+              text: 'Yes, Add It',
+              onPress: async () => {
+                const result = await insertVehicleToSupabase(vehicleNumber, vehicleType);
+                if (result.success) {
+                  addVehicleToLocalState(vehicleNumber, vehicleType, result.id);
+                } else {
+                  Alert.alert('Error Adding Vehicle', `Failed to save vehicle: ${result.error}`);
+                }
+              },
+            },
+          ]
+        );
+        return;
+      }
+    } catch (error) {
+      console.error('Error checking existing vehicle:', error);
+    }
+
+    // No conflict, proceed with adding
+    const result = await insertVehicleToSupabase(vehicleNumber, vehicleType);
+    if (result.success) {
+      addVehicleToLocalState(vehicleNumber, vehicleType, result.id);
+    } else {
+      Alert.alert('Error Adding Vehicle', `Failed to save vehicle: ${result.error}\n\nPlease try again or contact support.`);
+    }
   };
 
   const removeVehicle = async (vehicleNumber: string) => {
@@ -453,10 +548,10 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     }
 
     const updatedVehicles = user.vehicles.filter(v => v.vehicleNumber !== vehicleNumber);
-    
+
     if (updatedVehicles.length > 0 && !updatedVehicles.some(v => v.isDefault)) {
       updatedVehicles[0].isDefault = true;
-      
+
       if (session?.user && updatedVehicles[0].id) {
         await supabase
           .from('vehicles')
