@@ -24,9 +24,13 @@ export default function PremiumScreen() {
   const router = useRouter();
   const { offerings, isPremium, purchase, isPurchasing, restore, isRestoring } = useRevenueCat();
 
+  console.log('All offerings:', offerings?.all);
+  console.log('Current offering:', offerings?.current);
+  console.log('Available packages:', offerings?.current?.availablePackages);
+
   const monthlyPackage = offerings?.current?.availablePackages.find(
-    (pkg) => pkg.identifier === '$rc_monthly'
-  );
+    (pkg) => pkg.identifier === '$rc_monthly' || pkg.identifier.includes('monthly')
+  ) || offerings?.current?.availablePackages[0];
 
   const handlePurchase = async () => {
     if (!monthlyPackage) {
