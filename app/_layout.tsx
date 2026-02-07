@@ -54,13 +54,13 @@ export default function RootLayout() {
       <ThemeProvider>
         <AuthProvider>
           <RevenueCatProvider>
-          <CreditsProvider>
-            <ParkingProvider>
-              <GestureHandlerRootView>
-                <RootLayoutNav />
-              </GestureHandlerRootView>
-            </ParkingProvider>
-          </CreditsProvider>
+            <CreditsProvider>
+              <ParkingProvider>
+                <GestureHandlerRootView style={{ flex: 1 }}>
+                  <RootLayoutNav />
+                </GestureHandlerRootView>
+              </ParkingProvider>
+            </CreditsProvider>
           </RevenueCatProvider>
         </AuthProvider>
       </ThemeProvider>
