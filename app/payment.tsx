@@ -11,20 +11,19 @@ import {
   KeyboardAvoidingView,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { CreditCard, CheckCircle2, ArrowLeft, Wallet, Smartphone } from 'lucide-react-native';
+import { CreditCard, CheckCircle2, ArrowLeft, Wallet, Smartphone, Coins, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { useParking } from '@/contexts/ParkingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useCredits } from '@/contexts/CreditsContext';
 import { parkingSpots } from '@/mocks/parkingSpots';
 import { Booking, VehicleType } from '@/types/parking';
-import { PurchasesPackage } from 'react-native-purchases';
-
-type PaymentMethodType = 'iap' | 'upi' | 'card' | 'wallet';
+type PaymentMethodType = 'credits' | 'upi' | 'card' | 'wallet';
 
 const paymentMethods = [
-  { id: 'iap' as PaymentMethodType, label: 'In-App Purchase', description: 'Fast & Secure' },
+  { id: 'credits' as PaymentMethodType, label: 'Pay with Credits', description: 'Instant & Easy' },
   { id: 'upi' as PaymentMethodType, label: 'UPI', description: 'Pay via UPI' },
   { id: 'card' as PaymentMethodType, label: 'Credit/Debit Card', description: 'Visa, Mastercard, Rupay' },
   { id: 'wallet' as PaymentMethodType, label: 'Digital Wallet', description: 'Paytm, PhonePe, Google Pay' },
@@ -35,12 +34,13 @@ export default function PaymentScreen() {
   const { spotId, vehicleType, hours, totalAmount } = useLocalSearchParams();
   const { createBooking } = useParking();
   const { getDefaultVehicle } = useAuth();
-  const { offerings, purchase, isPremium } = useRevenueCat();
+  const { isPremium } = useRevenueCat();
   const { colors } = useTheme();
+  const { credits, deductCredits, hasEnoughCredits } = useCredits();
 
   const defaultVehicle = getDefaultVehicle();
 
-  const [selectedPayment, setSelectedPayment] = useState<PaymentMethodType>('iap');
+  const [selectedPayment, setSelectedPayment] = useState<PaymentMethodType>('credits');
   const [vehicleNumber, setVehicleNumber] = useState(defaultVehicle?.vehicleNumber || '');
   const [processing, setProcessing] = useState(false);
 
@@ -63,20 +63,15 @@ export default function PaymentScreen() {
     );
   }
 
-  const getIAPPackage = (): PurchasesPackage | null => {
-    if (!offerings?.current) return null;
-
-    const hoursKey = `${hoursNum}hr_parking`;
-    const pkg = offerings.current.availablePackages.find(p => p.identifier === `$rc_${hoursKey}`);
-    return pkg || null;
-  };
-
   const validatePaymentDetails = (): string | null => {
     if (!vehicleNumber.trim()) {
       return 'Please enter your vehicle number';
     }
 
-    if (selectedPayment === 'iap') {
+    if (selectedPayment === 'credits') {
+      if (!hasEnoughCredits(amount)) {
+        return `Insufficient credits. You have ${credits} credits but need ${amount} credits.`;
+      }
       return null;
     }
 
@@ -116,15 +111,10 @@ export default function PaymentScreen() {
       return;
     }
 
-    if (selectedPayment === 'iap') {
-      const pkg = getIAPPackage();
-      if (!pkg) {
-        Alert.alert('Error', 'Package not available. Please try another payment method.');
-        return;
-      }
-
+    if (selectedPayment === 'credits') {
+      setProcessing(true);
       try {
-        await purchase(pkg);
+        await deductCredits(amount);
 
         const booking: Booking = {
           id: Date.now().toString(),
@@ -140,17 +130,18 @@ export default function PaymentScreen() {
           status: 'active',
           paymentStatus: 'paid',
           paymentDetails: {
-            method: 'iap' as any,
-            transactionId: `IAP${Date.now()}`,
+            method: 'credits' as any,
+            transactionId: `CRD${Date.now()}`,
             timestamp: new Date(),
           },
         };
 
         await createBooking(booking);
 
+        setProcessing(false);
         Alert.alert(
-          'Payment Successful',
-          `Your parking has been booked!`,
+          'Booking Confirmed!',
+          `${amount} credits deducted. Your parking has been booked!`,
           [
             {
               text: 'OK',
@@ -173,9 +164,8 @@ export default function PaymentScreen() {
           ]
         );
       } catch (err: any) {
-        if (err.code !== 'PURCHASE_CANCELLED') {
-          Alert.alert('Purchase Failed', err.message || 'Please try again');
-        }
+        setProcessing(false);
+        Alert.alert('Payment Failed', err.message || 'Please try again');
       }
       return;
     }
@@ -329,7 +319,7 @@ export default function PaymentScreen() {
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Payment Method</Text>
             <View style={styles.paymentMethods}>
               {paymentMethods.map((method) => {
-                const Icon = method.id === 'upi' ? Smartphone : method.id === 'card' ? CreditCard : Wallet;
+                const Icon = method.id === 'credits' ? Coins : method.id === 'upi' ? Smartphone : method.id === 'card' ? CreditCard : Wallet;
                 return (
                   <TouchableOpacity
                     key={method.id}
@@ -434,16 +424,39 @@ export default function PaymentScreen() {
             </View>
           )}
 
-          {selectedPayment === 'iap' && (
+          {selectedPayment === 'credits' && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Payment Details</Text>
-              <View style={styles.iapInfo}>
-                <Text style={styles.iapInfoText}>
-                  {isPremium
-                    ? '✓ You have Premium access! This booking is included in your subscription.'
-                    : 'Pay securely through the App Store / Play Store'}
-                </Text>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Credits Balance</Text>
+              <View style={[styles.creditsInfo, { backgroundColor: hasEnoughCredits(amount) ? '#D1FAE5' : '#FEE2E2' }]}>
+                <View style={styles.creditsBalance}>
+                  <Coins size={24} color={hasEnoughCredits(amount) ? '#059669' : '#DC2626'} />
+                  <View>
+                    <Text style={[styles.creditsBalanceText, { color: hasEnoughCredits(amount) ? '#059669' : '#DC2626' }]}>
+                      {credits.toLocaleString()} credits available
+                    </Text>
+                    <Text style={[styles.creditsNeeded, { color: hasEnoughCredits(amount) ? '#065F46' : '#991B1B' }]}>
+                      {hasEnoughCredits(amount) 
+                        ? `${amount} credits will be deducted`
+                        : `Need ${amount - credits} more credits`
+                      }
+                    </Text>
+                  </View>
+                </View>
+                {!hasEnoughCredits(amount) && (
+                  <TouchableOpacity 
+                    style={styles.buyCreditsButton}
+                    onPress={() => router.push('/buy-credits')}
+                  >
+                    <Plus size={16} color="#fff" />
+                    <Text style={styles.buyCreditsButtonText}>Buy Credits</Text>
+                  </TouchableOpacity>
+                )}
               </View>
+              {isPremium && (
+                <View style={styles.premiumNote}>
+                  <Text style={styles.premiumNoteText}>✓ Premium member - 10% bonus on credit purchases!</Text>
+                </View>
+              )}
             </View>
           )}
 
@@ -711,17 +724,49 @@ const styles = StyleSheet.create({
   payButtonDisabled: {
     backgroundColor: '#93C5FD',
   },
-  iapInfo: {
-    backgroundColor: '#EFF6FF',
+  creditsInfo: {
     padding: 16,
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#DBEAFE',
+    gap: 12,
   },
-  iapInfoText: {
+  creditsBalance: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  creditsBalanceText: {
+    fontSize: 18,
+    fontWeight: '700' as const,
+  },
+  creditsNeeded: {
     fontSize: 14,
-    color: '#1E40AF',
-    lineHeight: 20,
+    marginTop: 2,
+  },
+  buyCreditsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#2563EB',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+  },
+  buyCreditsButtonText: {
+    fontSize: 15,
+    fontWeight: '600' as const,
+    color: '#fff',
+  },
+  premiumNote: {
+    backgroundColor: '#FEF3C7',
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 8,
+  },
+  premiumNoteText: {
+    fontSize: 13,
+    color: '#B45309',
+    fontWeight: '500' as const,
   },
   payButtonText: {
     fontSize: 16,

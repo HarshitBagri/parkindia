@@ -7,6 +7,7 @@ import { ParkingProvider } from "@/contexts/ParkingContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { RevenueCatProvider } from "@/contexts/RevenueCatContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { CreditsProvider } from "@/contexts/CreditsContext";
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -53,11 +54,13 @@ export default function RootLayout() {
       <ThemeProvider>
         <AuthProvider>
           <RevenueCatProvider>
+          <CreditsProvider>
             <ParkingProvider>
               <GestureHandlerRootView>
                 <RootLayoutNav />
               </GestureHandlerRootView>
             </ParkingProvider>
+          </CreditsProvider>
           </RevenueCatProvider>
         </AuthProvider>
       </ThemeProvider>

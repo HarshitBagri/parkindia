@@ -6,6 +6,7 @@ import Purchases, {
   LOG_LEVEL
 } from 'react-native-purchases';
 import { useEffect, useState } from 'react';
+import { CREDIT_PACKS, CreditPack } from './CreditsContext';
 
 function getRCToken() {
   if (__DEV__) {
@@ -114,6 +115,41 @@ export const [RevenueCatProvider, useRevenueCat] = createContextHook(() => {
 
   const isPremium = customerInfoQuery.data?.entitlements.active['premium'] !== undefined;
 
+  const getCreditPackPackage = (packId: string): PurchasesPackage | null => {
+    if (!offeringsQuery.data?.current) return null;
+    const pkg = offeringsQuery.data.current.availablePackages.find(
+      p => p.identifier === `$rc_${packId}` || p.identifier === packId
+    );
+    console.log('Looking for credit pack:', packId, 'Found:', pkg?.identifier);
+    return pkg || null;
+  };
+
+  const purchaseCreditPackMutation = useMutation({
+    mutationFn: async (pack: CreditPack) => {
+      if (Platform.OS === 'web') {
+        console.log('Simulating credit purchase on web for:', pack.id);
+        return { credits: pack.credits + pack.bonus, pack };
+      }
+
+      const pkg = getCreditPackPackage(pack.id);
+      if (!pkg) {
+        console.log('Available packages:', offeringsQuery.data?.current?.availablePackages.map(p => p.identifier));
+        throw new Error(`Credit pack ${pack.id} not found in offerings`);
+      }
+
+      console.log('Purchasing credit pack:', pack.id);
+      const { customerInfo } = await Purchases.purchasePackage(pkg);
+      console.log('Credit pack purchased successfully');
+      return { credits: pack.credits + pack.bonus, pack, customerInfo };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['revenuecat', 'customerInfo'] });
+    },
+    onError: (error: any) => {
+      console.error('Credit pack purchase error:', error);
+    },
+  });
+
   return {
     offerings: offeringsQuery.data,
     customerInfo: customerInfoQuery.data,
@@ -123,5 +159,9 @@ export const [RevenueCatProvider, useRevenueCat] = createContextHook(() => {
     isPurchasing: purchaseMutation.isPending,
     restore: restoreMutation.mutateAsync,
     isRestoring: restoreMutation.isPending,
+    purchaseCreditPack: purchaseCreditPackMutation.mutateAsync,
+    isPurchasingCreditPack: purchaseCreditPackMutation.isPending,
+    getCreditPackPackage,
+    creditPacks: CREDIT_PACKS,
   };
 });

@@ -1,10 +1,11 @@
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Alert, Switch } from "react-native";
 import { Stack, useRouter } from "expo-router";
-import { User as UserIcon, Phone, Mail, Car, LogOut, Plus, Trash2, CheckCircle, Bell, CreditCard, Clock, Globe, Shield, Info, HelpCircle, Moon, ChevronRight, Crown } from "lucide-react-native";
+import { User as UserIcon, Phone, Mail, Car, LogOut, Plus, Trash2, CheckCircle, Bell, CreditCard, Clock, Globe, Shield, Info, HelpCircle, Moon, ChevronRight, Crown, Coins } from "lucide-react-native";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRevenueCat } from "@/contexts/RevenueCatContext";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useCredits } from "@/contexts/CreditsContext";
 import { vehicleColors } from "@/constants/colors";
 import { VehicleType } from "@/types/parking";
 
@@ -20,6 +21,7 @@ export default function ProfileScreen() {
   const { user, logout, removeVehicle, setDefaultVehicle } = useAuth();
   const { isPremium } = useRevenueCat();
   const { isDark, setThemeMode, colors } = useTheme();
+  const { credits } = useCredits();
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [autoExtendEnabled, setAutoExtendEnabled] = useState(false);
 
@@ -214,6 +216,26 @@ export default function ProfileScreen() {
             </View>
           )}
         </View>
+
+        <TouchableOpacity 
+          style={[styles.creditsCard, { backgroundColor: '#1E3A5F' }]}
+          onPress={() => router.push('/buy-credits')}
+          activeOpacity={0.8}
+        >
+          <View style={styles.creditsLeft}>
+            <View style={styles.creditsIconContainer}>
+              <Coins size={24} color="#FFD700" />
+            </View>
+            <View>
+              <Text style={styles.creditsLabel}>Credits Balance</Text>
+              <Text style={styles.creditsValue}>{credits.toLocaleString()}</Text>
+            </View>
+          </View>
+          <View style={styles.addCreditsButton}>
+            <Plus size={16} color="#1E3A5F" strokeWidth={3} />
+            <Text style={styles.addCreditsText}>Add</Text>
+          </View>
+        </TouchableOpacity>
 
         <View style={[styles.section, dynamicStyles.surface]}>
           <Text style={[styles.sectionTitle, dynamicStyles.text]}>Premium</Text>
@@ -635,6 +657,55 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600' as const,
     color: '#fff',
+  },
+  creditsCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  creditsLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  creditsIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255, 215, 0, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  creditsLabel: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.7)',
+    marginBottom: 2,
+  },
+  creditsValue: {
+    fontSize: 24,
+    fontWeight: '700' as const,
+    color: '#fff',
+  },
+  addCreditsButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFD700',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+  },
+  addCreditsText: {
+    fontSize: 14,
+    fontWeight: '700' as const,
+    color: '#1E3A5F',
   },
   settingsList: {
     gap: 0,
