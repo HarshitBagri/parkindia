@@ -33,8 +33,9 @@ export default function BuyCreditsScreen() {
         [{ text: 'OK', onPress: () => router.back() }]
       );
     } catch (error: any) {
-      if (error.code !== 'PURCHASE_CANCELLED' && !error.message?.includes('cancelled')) {
-        Alert.alert('Purchase Failed', error.message || 'Please try again');
+      const errorMessage = error?.message || (typeof error === 'object' ? JSON.stringify(error) : String(error));
+      if (error?.code !== 'PURCHASE_CANCELLED' && !errorMessage?.includes('cancelled')) {
+        Alert.alert('Purchase Failed', errorMessage || 'Please try again');
       }
     } finally {
       setSelectedPack(null);

@@ -95,8 +95,8 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
         .single();
 
       if (error) {
-        console.error('Error adding credits:', error);
-        throw error;
+        console.error('Error adding credits:', error?.message || JSON.stringify(error));
+        throw new Error(error?.message || 'Failed to add credits');
       }
 
       console.log('New credits balance:', (data as any)?.balance);
