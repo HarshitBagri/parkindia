@@ -44,6 +44,14 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
         .single();
 
       if (error) {
+        console.error('Error fetching credits:', {
+          message: error?.message,
+          code: error?.code,
+          details: error?.details,
+          hint: error?.hint,
+          full: error
+        });
+        
         if (error.code === 'PGRST116') {
           console.log('No credits record found, creating one');
           const { data: newData, error: insertError } = await supabase
@@ -53,12 +61,17 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
             .single();
 
           if (insertError) {
-            console.error('Error creating credits record:', insertError);
+            console.error('Error creating credits record:', {
+              message: insertError?.message,
+              code: insertError?.code,
+              details: insertError?.details,
+              hint: insertError?.hint,
+              full: insertError
+            });
             return 0;
           }
           return (newData as any)?.balance ?? 0;
         }
-        console.error('Error fetching credits:', error);
         return 0;
       }
 
@@ -95,7 +108,13 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
         .single();
 
       if (error) {
-        console.error('Error adding credits:', error?.message || JSON.stringify(error));
+        console.error('Error adding credits:', {
+          message: error?.message,
+          code: error?.code,
+          details: error?.details,
+          hint: error?.hint,
+          full: error
+        });
         throw new Error(error?.message || 'Failed to add credits');
       }
 
@@ -135,7 +154,13 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
         .single();
 
       if (error) {
-        console.error('Error deducting credits:', error);
+        console.error('Error deducting credits:', {
+          message: error?.message,
+          code: error?.code,
+          details: error?.details,
+          hint: error?.hint,
+          full: error
+        });
         throw error;
       }
 
