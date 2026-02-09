@@ -44,13 +44,12 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
         .single();
 
       if (error) {
-        console.error('Error fetching credits:', {
-          message: error?.message,
+        console.error('Error fetching credits:', error?.message || 'Unknown error');
+        console.error('Error details:', JSON.stringify({
           code: error?.code,
           details: error?.details,
           hint: error?.hint,
-          full: error
-        });
+        }, null, 2));
         
         if (error.code === 'PGRST116') {
           console.log('No credits record found, creating one');
@@ -61,13 +60,12 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
             .single();
 
           if (insertError) {
-            console.error('Error creating credits record:', {
-              message: insertError?.message,
+            console.error('Error creating credits record:', insertError?.message || 'Unknown error');
+            console.error('Error details:', JSON.stringify({
               code: insertError?.code,
               details: insertError?.details,
               hint: insertError?.hint,
-              full: insertError
-            });
+            }, null, 2));
             return 0;
           }
           return (newData as any)?.balance ?? 0;
@@ -108,13 +106,12 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
         .single();
 
       if (error) {
-        console.error('Error adding credits:', {
-          message: error?.message,
+        console.error('Error adding credits:', error?.message || 'Unknown error');
+        console.error('Error details:', JSON.stringify({
           code: error?.code,
           details: error?.details,
           hint: error?.hint,
-          full: error
-        });
+        }, null, 2));
         throw new Error(error?.message || 'Failed to add credits');
       }
 
@@ -154,13 +151,12 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
         .single();
 
       if (error) {
-        console.error('Error deducting credits:', {
-          message: error?.message,
+        console.error('Error deducting credits:', error?.message || 'Unknown error');
+        console.error('Error details:', JSON.stringify({
           code: error?.code,
           details: error?.details,
           hint: error?.hint,
-          full: error
-        });
+        }, null, 2));
         throw error;
       }
 
