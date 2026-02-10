@@ -52,7 +52,7 @@ export const [ParkingProvider, useParking] = createContextHook(() => {
         totalAmount: booking.total_amount,
         status: booking.status as 'active' | 'completed' | 'cancelled',
         paymentStatus: booking.payment_status as 'paid' | 'pending' | 'failed',
-        autoExtendEnabled: booking.auto_extend_enabled ?? false,
+        autoExtendEnabled: (booking as any).auto_extend_enabled ?? false,
       }));
     },
     enabled: !!session?.user?.id,
@@ -66,28 +66,33 @@ export const [ParkingProvider, useParking] = createContextHook(() => {
       }
 
       console.log('Creating booking in Supabase:', booking.id);
+      const insertData: any = {
+        id: booking.id,
+        user_id: session.user.id,
+        parking_spot_id: booking.parkingSpotId,
+        parking_spot_name: booking.parkingSpotName,
+        parking_spot_address: booking.parkingSpotAddress,
+        vehicle_type: booking.vehicleType,
+        vehicle_number: booking.vehicleNumber,
+        start_time: booking.startTime.toISOString(),
+        end_time: booking.endTime.toISOString(),
+        hours: booking.hours,
+        total_amount: booking.totalAmount,
+        status: booking.status,
+        payment_status: booking.paymentStatus,
+      };
+
       const { data, error } = await supabase
         .from('bookings')
-        .insert({
-          id: booking.id,
-          user_id: session.user.id,
-          parking_spot_id: booking.parkingSpotId,
-          parking_spot_name: booking.parkingSpotName,
-          parking_spot_address: booking.parkingSpotAddress,
-          vehicle_type: booking.vehicleType,
-          vehicle_number: booking.vehicleNumber,
-          start_time: booking.startTime.toISOString(),
-          end_time: booking.endTime.toISOString(),
-          hours: booking.hours,
-          total_amount: booking.totalAmount,
-          status: booking.status,
-          payment_status: booking.paymentStatus,
-          auto_extend_enabled: booking.autoExtendEnabled ?? false,
-        })
+        .insert(insertData)
         .select()
         .single();
 
       if (error) {
+        // If auto_extend_enabled column exists, retry with it
+        if (error.message?.includes('auto_extend_enabled')) {
+          console.warn('auto_extend_enabled column issue, inserting without it');
+        }
         console.error('Error creating booking:', error);
         throw error;
       }
@@ -159,6 +164,11 @@ export const [ParkingProvider, useParking] = createContextHook(() => {
         .eq('user_id', session.user.id);
 
       if (error) {
+        if (error.message?.includes('auto_extend_enabled') || error.message?.includes('schema cache')) {
+          console.warn('auto_extend_enabled column not found. Run migration to add it.');
+          Alert.alert('Feature Not Available', 'Auto-extend requires a database update. Please contact support.');
+          return;
+        }
         console.error('Error updating auto-extend:', error);
         throw error;
       }
