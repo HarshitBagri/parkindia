@@ -135,22 +135,22 @@ export default function ProfileScreen() {
           <Text style={[styles.userName, dynamicStyles.text]}>{user.name}</Text>
 
           <View style={styles.infoContainer}>
-            {user.phone && (
+            {user.phone ? (
               <View style={[styles.infoRow, { backgroundColor: colors.surfaceSecondary }]}>
                 <View style={[styles.infoIcon, dynamicStyles.surface]}>
                   <Phone size={16} color={colors.textSecondary} />
                 </View>
                 <Text style={[styles.infoText, dynamicStyles.text]}>{user.phone}</Text>
               </View>
-            )}
-            {user.email && (
+            ) : null}
+            {user.email ? (
               <View style={[styles.infoRow, { backgroundColor: colors.surfaceSecondary }]}>
                 <View style={[styles.infoIcon, dynamicStyles.surface]}>
                   <Mail size={16} color={colors.textSecondary} />
                 </View>
                 <Text style={[styles.infoText, dynamicStyles.text]}>{user.email}</Text>
               </View>
-            )}
+            ) : null}
           </View>
         </View>
 
@@ -175,17 +175,18 @@ export default function ProfileScreen() {
           ) : (
             <View style={styles.vehiclesList}>
               {user.vehicles.map((vehicle, index) => {
-                const vColors = vehicleColors[vehicle.vehicleType];
+                const vColors = vehicleColors[vehicle.vehicleType] || vehicleColors.car;
+                const vehicleIcon = vehicleIcons[vehicle.vehicleType] || '🚗';
                 return (
                   <View key={index} style={[styles.vehicleCard, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}>
                     <View style={styles.vehicleCardLeft}>
                       <View style={[styles.vehicleIconCircle, { backgroundColor: vColors.light }]}>
-                        <Text style={styles.vehicleEmoji}>{vehicleIcons[vehicle.vehicleType]}</Text>
+                        <Text style={styles.vehicleEmoji}>{vehicleIcon}</Text>
                       </View>
                       <View style={styles.vehicleInfo}>
                         <Text style={[styles.vehicleNumber, dynamicStyles.text]}>{vehicle.vehicleNumber}</Text>
                         <Text style={[styles.vehicleType, dynamicStyles.textSecondary]}>
-                          {vehicle.vehicleType.charAt(0).toUpperCase() + vehicle.vehicleType.slice(1)}
+                          {vehicle.vehicleType ? vehicle.vehicleType.charAt(0).toUpperCase() + vehicle.vehicleType.slice(1) : 'Vehicle'}
                         </Text>
                       </View>
                     </View>
@@ -239,7 +240,6 @@ export default function ProfileScreen() {
 
         <View style={[styles.section, dynamicStyles.surface]}>
           <Text style={[styles.sectionTitle, dynamicStyles.text]}>Premium</Text>
-
           <View style={styles.settingsList}>
             <TouchableOpacity
               style={styles.settingItem}
@@ -265,7 +265,6 @@ export default function ProfileScreen() {
 
         <View style={[styles.section, dynamicStyles.surface]}>
           <Text style={[styles.sectionTitle, dynamicStyles.text]}>Settings</Text>
-
           <View style={styles.settingsList}>
             <View style={[styles.settingItem, { borderBottomColor: colors.borderLight }]}>
               <View style={styles.settingLeft}>
@@ -691,7 +690,7 @@ const styles = StyleSheet.create({
   creditsValue: {
     fontSize: 24,
     fontWeight: '700' as const,
-    color: '#fff',
+    color: '#FFFFFF',
   },
   addCreditsButton: {
     flexDirection: 'row',
