@@ -501,8 +501,11 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
           Alert.alert('Already Added', 'This vehicle is already in your account.');
           return;
         }
-        // Re-sync: add to local state from DB data
-        addVehicleToLocalState(vehicleNumber, vehicleType, currentUserVehicle.id);
+        // Re-sync: fetch from DB to ensure proper sync
+        if (session?.user?.id) {
+          await fetchUserProfile(session.user.id);
+        }
+        Alert.alert('Success', 'Vehicle added successfully!');
         return;
       }
 
