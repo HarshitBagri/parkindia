@@ -44,13 +44,15 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
         .single();
 
       if (error) {
+        // Table doesn't exist yet - fall back to local storage
+        if (error.code === 'PGRST205' || error.message?.includes('schema cache')) {
+          console.warn('user_credits table not found in Supabase. Using local storage.');
+          const stored = await AsyncStorage.getItem(CREDITS_STORAGE_KEY);
+          return stored ? parseInt(stored, 10) : 0;
+        }
+
         console.error('Error fetching credits:', error?.message || 'Unknown error');
-        console.error('Error details:', JSON.stringify({
-          code: error?.code,
-          details: error?.details,
-          hint: error?.hint,
-        }, null, 2));
-        
+
         if (error.code === 'PGRST116') {
           console.log('No credits record found, creating one');
           const { data: newData, error: insertError } = await supabase
@@ -60,17 +62,14 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
             .single();
 
           if (insertError) {
-            console.error('Error creating credits record:', insertError?.message || 'Unknown error');
-            console.error('Error details:', JSON.stringify({
-              code: insertError?.code,
-              details: insertError?.details,
-              hint: insertError?.hint,
-            }, null, 2));
-            return 0;
+            console.error('Error creating credits record:', insertError?.message);
+            const stored = await AsyncStorage.getItem(CREDITS_STORAGE_KEY);
+            return stored ? parseInt(stored, 10) : 0;
           }
           return (newData as any)?.balance ?? 0;
         }
-        return 0;
+        const stored = await AsyncStorage.getItem(CREDITS_STORAGE_KEY);
+        return stored ? parseInt(stored, 10) : 0;
       }
 
       console.log('User credits balance:', (data as any)?.balance);
@@ -106,12 +105,12 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
         .single();
 
       if (error) {
-        console.error('Error adding credits:', error?.message || 'Unknown error');
-        console.error('Error details:', JSON.stringify({
-          code: error?.code,
-          details: error?.details,
-          hint: error?.hint,
-        }, null, 2));
+        console.error('Error adding credits:', error?.message);
+        // Fall back to local storage if table doesn't exist
+        if (error.code === 'PGRST205' || error.message?.includes('schema cache')) {
+          await AsyncStorage.setItem(CREDITS_STORAGE_KEY, newBalance.toString());
+          return newBalance;
+        }
         throw new Error(error?.message || 'Failed to add credits');
       }
 
@@ -126,7 +125,7 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
   const deductCreditsMutation = useMutation({
     mutationFn: async (amount: number) => {
       const currentBalance = creditsQuery.data || 0;
-      
+
       if (currentBalance < amount) {
         throw new Error('Insufficient credits');
       }
@@ -151,12 +150,12 @@ export const [CreditsProvider, useCredits] = createContextHook(() => {
         .single();
 
       if (error) {
-        console.error('Error deducting credits:', error?.message || 'Unknown error');
-        console.error('Error details:', JSON.stringify({
-          code: error?.code,
-          details: error?.details,
-          hint: error?.hint,
-        }, null, 2));
+        console.error('Error deducting credits:', error?.message);
+        // Fall back to local storage if table doesn't exist
+        if (error.code === 'PGRST205' || error.message?.includes('schema cache')) {
+          await AsyncStorage.setItem(CREDITS_STORAGE_KEY, newBalance.toString());
+          return newBalance;
+        }
         throw error;
       }
 
