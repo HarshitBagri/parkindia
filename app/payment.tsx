@@ -18,6 +18,15 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useRevenueCat } from '@/contexts/RevenueCatContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useCredits } from '@/contexts/CreditsContext';
+
+// Generate a valid UUID v4
+const generateUUID = (): string => {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+};
 import { parkingSpots } from '@/mocks/parkingSpots';
 import { Booking, VehicleType } from '@/types/parking';
 type PaymentMethodType = 'credits' | 'upi' | 'card' | 'wallet';
@@ -115,7 +124,7 @@ export default function PaymentScreen() {
       setProcessing(true);
       try {
         const booking: Booking = {
-          id: Date.now().toString(),
+          id: generateUUID(),
           parkingSpotId: spot.id,
           parkingSpotName: spot.name,
           parkingSpotAddress: spot.address,
@@ -186,7 +195,7 @@ export default function PaymentScreen() {
       };
 
       const booking: Booking = {
-        id: Date.now().toString(),
+        id: generateUUID(),
         parkingSpotId: spot.id,
         parkingSpotName: spot.name,
         parkingSpotAddress: spot.address,
@@ -438,7 +447,7 @@ export default function PaymentScreen() {
                       {credits.toLocaleString()} credits available
                     </Text>
                     <Text style={[styles.creditsNeeded, { color: hasEnoughCredits(amount) ? '#065F46' : '#991B1B' }]}>
-                      {hasEnoughCredits(amount) 
+                      {hasEnoughCredits(amount)
                         ? `${amount} credits will be deducted`
                         : `Need ${amount - credits} more credits`
                       }
@@ -446,7 +455,7 @@ export default function PaymentScreen() {
                   </View>
                 </View>
                 {!hasEnoughCredits(amount) && (
-                  <TouchableOpacity 
+                  <TouchableOpacity
                     style={styles.buyCreditsButton}
                     onPress={() => router.push('/buy-credits')}
                   >
