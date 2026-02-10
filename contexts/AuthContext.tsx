@@ -478,14 +478,33 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     try {
       const { data: existingVehicles, error: checkError } = await supabase
         .from('vehicles')
-        .select('user_id')
+        .select('id, user_id, vehicle_number, vehicle_type, is_default')
         .eq('vehicle_number', vehicleNumber);
 
       if (checkError) {
         console.error('Error checking existing vehicle:', checkError);
       }
 
-      // Check if vehicle exists but not for current user
+      // Check if this user already has the vehicle in DB
+      const currentUserVehicle = existingVehicles?.find(
+        (v) => v.user_id === session.user.id
+      );
+
+      if (currentUserVehicle) {
+        // Vehicle already exists for this user in DB - just sync it locally
+        const alreadyLocal = user.vehicles.some(
+          (v) => v.vehicleNumber === vehicleNumber
+        );
+        if (alreadyLocal) {
+          Alert.alert('Already Added', 'This vehicle is already in your account.');
+          return;
+        }
+        // Re-sync: add to local state from DB data
+        addVehicleToLocalState(vehicleNumber, vehicleType, currentUserVehicle.id);
+        return;
+      }
+
+      // Check if vehicle exists for a different user
       const otherUserHasVehicle = existingVehicles?.some(
         (v) => v.user_id !== session.user.id
       );
