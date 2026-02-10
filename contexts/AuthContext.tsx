@@ -234,6 +234,8 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
         console.error('Error fetching vehicles:', vehiclesError);
       }
 
+      console.log('Fetched vehicles from DB:', vehicles);
+
       if (profile) {
         const typedProfile = profile as Profile;
         const userVehicles: UserVehicle[] = ((vehicles || []) as Vehicle[]).map((v) => ({
@@ -525,6 +527,9 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
                 const result = await insertVehicleToSupabase(vehicleNumber, vehicleType);
                 if (result.success) {
                   addVehicleToLocalState(vehicleNumber, vehicleType, result.id);
+                  if (session?.user?.id) {
+                    await fetchUserProfile(session.user.id);
+                  }
                 } else {
                   Alert.alert('Error Adding Vehicle', `Failed to save vehicle: ${result.error}`);
                 }
@@ -542,6 +547,9 @@ export const [AuthProvider, useAuth] = createContextHook(() => {
     const result = await insertVehicleToSupabase(vehicleNumber, vehicleType);
     if (result.success) {
       addVehicleToLocalState(vehicleNumber, vehicleType, result.id);
+      if (session?.user?.id) {
+        await fetchUserProfile(session.user.id);
+      }
     } else {
       Alert.alert('Error Adding Vehicle', `Failed to save vehicle: ${result.error}\n\nPlease try again or contact support.`);
     }
