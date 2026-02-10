@@ -114,8 +114,6 @@ export default function PaymentScreen() {
     if (selectedPayment === 'credits') {
       setProcessing(true);
       try {
-        await deductCredits(amount);
-
         const booking: Booking = {
           id: Date.now().toString(),
           parkingSpotId: spot.id,
@@ -137,6 +135,10 @@ export default function PaymentScreen() {
         };
 
         await createBooking(booking);
+        console.log('Booking created successfully, now deducting credits');
+        
+        await deductCredits(amount);
+        console.log('Credits deducted successfully');
 
         setProcessing(false);
         Alert.alert(
@@ -165,6 +167,7 @@ export default function PaymentScreen() {
         );
       } catch (err: any) {
         setProcessing(false);
+        console.error('Payment/booking error:', err);
         Alert.alert('Payment Failed', err.message || 'Please try again');
       }
       return;
