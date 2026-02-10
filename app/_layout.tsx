@@ -9,7 +9,7 @@ import { RevenueCatProvider } from "@/contexts/RevenueCatContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { CreditsProvider } from "@/contexts/CreditsContext";
 
-// Prevent the splash screen from auto-hiding before asset loading is complete.
+// Prevent the splash screen from auto-hiding before asset loading is complete
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
