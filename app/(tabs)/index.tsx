@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, TextInput, ScrollView, TouchableOpacity, Platform, Alert, Dimensions } from "react-native";
+import { StyleSheet, Text, View, TextInput, ScrollView, TouchableOpacity, Platform, Alert } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { Search, MapPin, Bike, Car, Truck, Star, Bus, List, Map } from "lucide-react-native";
 import * as Location from "expo-location";
@@ -7,7 +7,7 @@ import { useParking } from "@/contexts/ParkingContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { VehicleType } from "@/types/parking";
 import { vehicleColors } from "@/constants/colors";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef } from "react";
 
 const vehicleTypes: { type: VehicleType; label: string; icon: any }[] = [
   { type: 'bike', label: 'Bike', icon: Bike },
@@ -18,7 +18,7 @@ const vehicleTypes: { type: VehicleType; label: string; icon: any }[] = [
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const {
     parkingSpots,
     searchQuery,

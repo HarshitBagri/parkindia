@@ -47,7 +47,6 @@ export default function ParkingDetailScreen() {
 
   const pricePerHour = spot.pricePerHour[selectedType];
   const availableSpots = spot.availableSpots[selectedType];
-  const totalSpots = spot.totalSpots[selectedType];
   const hoursNum = parseInt(hours) || 0;
   const totalAmount = pricePerHour * hoursNum;
 
