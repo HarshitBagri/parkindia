@@ -89,12 +89,9 @@ export const [ParkingProvider, useParking] = createContextHook(() => {
         .single();
 
       if (error) {
-        // If auto_extend_enabled column exists, retry with it
-        if (error.message?.includes('auto_extend_enabled')) {
-          console.warn('auto_extend_enabled column issue, inserting without it');
-        }
-        console.error('Error creating booking:', error);
-        throw error;
+        console.error('Error creating booking:', JSON.stringify(error));
+        const errorMessage = error.message || error.details || JSON.stringify(error);
+        throw new Error(`Failed to create booking: ${errorMessage}`);
       }
 
       console.log('Booking created:', (data as BookingRow)?.id);

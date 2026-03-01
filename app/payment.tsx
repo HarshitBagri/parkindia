@@ -176,8 +176,9 @@ export default function PaymentScreen() {
         );
       } catch (err: any) {
         setProcessing(false);
-        console.error('Payment/booking error:', err);
-        Alert.alert('Payment Failed', err.message || 'Please try again');
+        const errorMsg = err?.message || (typeof err === 'object' ? JSON.stringify(err) : String(err));
+        console.error('Payment/booking error:', errorMsg);
+        Alert.alert('Payment Failed', errorMsg || 'Please try again');
       }
       return;
     }
@@ -242,12 +243,13 @@ export default function PaymentScreen() {
             ]
           );
         }, 500);
-      } catch (error) {
-        console.error('Failed to create booking:', error);
+      } catch (error: any) {
+        const errorMsg = error?.message || (typeof error === 'object' ? JSON.stringify(error) : String(error));
+        console.error('Failed to create booking:', errorMsg);
         setProcessing(false);
         Alert.alert(
           'Booking Failed',
-          'Payment was successful but booking could not be saved. Please contact support.',
+          errorMsg || 'Payment was successful but booking could not be saved. Please contact support.',
           [{ text: 'OK' }]
         );
       }
